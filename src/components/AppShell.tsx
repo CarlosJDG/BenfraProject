@@ -1,0 +1,224 @@
+"use client";
+
+import { useState } from "react";
+import Image from "next/image";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { ConfirmProvider } from "@/components/ConfirmProvider";
+import { SidebarGreeting } from "@/components/SidebarGreeting";
+import { StudentSignOutButton } from "@/components/estudiante/StudentSignOutButton";
+import { NavIcon } from "@/components/NavIcon";
+import { groupNavBySection, isNavActive, type NavItem } from "@/lib/nav";
+import { TAGLINE } from "@/lib/program-groups";
+
+function SidebarContent({
+  role,
+  userName,
+  navItems,
+  onNavigate,
+}: {
+  role: "director" | "teacher" | "student";
+  userName: string;
+  navItems: NavItem[];
+  onNavigate?: () => void;
+}) {
+  const pathname = usePathname();
+  const sections = groupNavBySection(navItems);
+  const firstName = userName.split(/\s+/).filter(Boolean)[0] ?? userName;
+
+  return (
+    <>
+      <div className="relative overflow-hidden border-b border-white/10 px-4 pb-4 pt-6">
+        <div className="pointer-events-none absolute -right-6 -top-6 h-24 w-24 rounded-full bg-[var(--accent)]/25 blur-2xl" />
+        <div className="pointer-events-none absolute -left-4 bottom-0 h-16 w-16 rounded-full bg-white/10 blur-xl" />
+        <div className="relative flex items-center gap-3">
+          <div className="relative">
+            <Image
+              src="/logo.jpeg"
+              alt="Benfra"
+              width={48}
+              height={48}
+              className="rounded-full ring-2 ring-white/30 shadow-lg"
+            />
+            <span className="absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full border-2 border-[var(--primary-dark)] bg-emerald-400" />
+          </div>
+          <div className="min-w-0">
+            <p className="truncate text-sm font-bold leading-tight tracking-wide">Benjamin Franklin</p>
+            <p className="text-xs font-medium uppercase tracking-wider text-white/60">
+              {role === "director"
+                ? "Dirección académica"
+                : role === "student"
+                  ? "Portal estudiante"
+                  : "Portal docente"}
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <SidebarGreeting firstName={firstName} role={role} />
+
+      <nav className="flex-1 space-y-5 overflow-y-auto px-3 py-4">
+        {sections.map((section) => (
+          <div key={section.title}>
+            <p className="mb-2 px-3 text-[10px] font-bold uppercase tracking-[0.14em] text-white/40">
+              {section.title}
+            </p>
+            <div className="space-y-1">
+              {section.items.map((item) => {
+                const active = isNavActive(pathname, item);
+                const childActive = item.children?.some((c) => isNavActive(pathname, c));
+                return (
+                  <div key={item.href}>
+                    <Link
+                      href={item.href}
+                      onClick={onNavigate}
+                      className={`group relative flex items-start gap-3 rounded-xl px-3 py-2.5 transition-all duration-200 ${
+                        active && !childActive
+                          ? "bg-white/15 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.12)]"
+                          : active
+                            ? "text-white"
+                            : "text-white/70 hover:bg-white/8 hover:text-white"
+                      }`}
+                    >
+                      {(active && !childActive) && (
+                        <span className="absolute left-0 top-1/2 h-8 w-1 -translate-y-1/2 rounded-r-full bg-[var(--accent)] shadow-[0_0_12px_rgba(200,16,46,0.6)]" />
+                      )}
+                      <span
+                        className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition ${
+                          active && !childActive
+                            ? "bg-[var(--accent)]/90 text-white"
+                            : "bg-white/10 text-white/80 group-hover:bg-white/15"
+                        }`}
+                      >
+                        <NavIcon name={item.icon} className="h-4 w-4" />
+                      </span>
+                      <span className="min-w-0 pt-0.5">
+                        <span className="block text-sm font-semibold leading-tight">{item.label}</span>
+                        {item.description && (
+                          <span className="mt-0.5 block text-[11px] leading-snug text-white/45 group-hover:text-white/55">
+                            {item.description}
+                          </span>
+                        )}
+                      </span>
+                    </Link>
+                    {item.children?.length ? (
+                      <div className="ml-4 mt-1 space-y-0.5 border-l border-white/10 pl-3">
+                        {item.children.map((child) => {
+                          const subActive = isNavActive(pathname, child);
+                          return (
+                            <Link
+                              key={child.href}
+                              href={child.href}
+                              onClick={onNavigate}
+                              className={`block rounded-lg px-2 py-1.5 text-[12px] font-medium transition ${
+                                subActive
+                                  ? "bg-white/12 text-white"
+                                  : "text-white/50 hover:bg-white/6 hover:text-white/80"
+                              }`}
+                            >
+                              {child.label}
+                            </Link>
+                          );
+                        })}
+                      </div>
+                    ) : null}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        ))}
+      </nav>
+
+      <div className="border-t border-white/10 bg-black/15 px-4 py-4">
+        {role === "student" ? (
+          <StudentSignOutButton />
+        ) : (
+          <form action="/auth/signout" method="post">
+            <button
+              type="submit"
+              className="w-full rounded-xl border border-white/15 bg-white/5 px-3 py-2.5 text-sm font-semibold text-white/90 transition hover:border-white/25 hover:bg-white/10"
+            >
+              Cerrar sesión
+            </button>
+          </form>
+        )}
+      </div>
+    </>
+  );
+}
+
+export function AppShell({
+  role,
+  userName,
+  navItems,
+  children,
+}: {
+  role: "director" | "teacher" | "student";
+  userName: string;
+  navItems: NavItem[];
+  children: React.ReactNode;
+}) {
+  const [mobileOpen, setMobileOpen] = useState(false);
+
+  const sidebarInner = (
+    <aside className="sidebar-panel flex h-full flex-col text-white">
+      <SidebarContent role={role} userName={userName} navItems={navItems} onNavigate={() => setMobileOpen(false)} />
+    </aside>
+  );
+
+  return (
+    <ConfirmProvider>
+      <div className="flex min-h-screen">
+        <div className="hidden w-[var(--sidebar-width)] shrink-0 lg:block">{sidebarInner}</div>
+
+        {mobileOpen && (
+          <div className="fixed inset-0 z-40 lg:hidden">
+            <button
+              type="button"
+              className="absolute inset-0 animate-overlay-in bg-slate-900/60 backdrop-blur-sm"
+              onClick={() => setMobileOpen(false)}
+              aria-label="Cerrar menú"
+            />
+            <div className="absolute left-0 top-0 h-full w-[min(100%,var(--sidebar-width))] animate-macos-modal-in shadow-2xl">
+              {sidebarInner}
+            </div>
+          </div>
+        )}
+
+        <div className="main-canvas flex min-w-0 flex-1 flex-col">
+          <header className="sticky top-0 z-30 border-b border-[var(--border)] bg-white/80 backdrop-blur-xl lg:hidden">
+            <div className="flex items-center gap-3 px-4 py-3">
+              <button
+                type="button"
+                onClick={() => setMobileOpen(true)}
+                className="rounded-xl border border-[var(--border)] bg-white p-2.5 text-[var(--primary)] shadow-sm"
+                aria-label="Abrir menú"
+              >
+                <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+                </svg>
+              </button>
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-sm font-bold text-[var(--primary-dark)]">
+                  ¡Hola, {userName.split(/\s+/)[0]}!
+                </p>
+                <p className="text-[11px] text-slate-500">
+                  {role === "director" ? "Dirección" : role === "student" ? "Estudiante" : "Profesor"}
+                </p>
+              </div>
+            </div>
+          </header>
+
+          <main className="flex-1 animate-page-in">
+            <div className="mx-auto max-w-6xl px-4 py-6 lg:px-8 lg:py-8">{children}</div>
+          </main>
+
+          <footer className="hidden border-t border-[var(--border)] bg-white/50 px-8 py-4 backdrop-blur-sm lg:block">
+            <p className="tagline text-center text-sm">{TAGLINE}</p>
+          </footer>
+        </div>
+      </div>
+    </ConfirmProvider>
+  );
+}

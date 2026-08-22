@@ -1,0 +1,106 @@
+"use client";
+
+import { StudentPdfDownloadButton } from "@/components/estudiante/StudentPdfDownloadButton";
+import { programGroupLabel } from "@/lib/program-groups";
+import type { StudentReportItem } from "@/lib/student-portal";
+
+/** Vista previa alineada a LEVEL REPORT.pdf oficial */
+export function LevelReportPreview({
+  report,
+  studentName,
+  classPerformanceScore,
+  finalOralGrade,
+  finalWrittenGrade,
+}: {
+  report: StudentReportItem;
+  studentName: string;
+  documentId?: string;
+  classPerformanceScore?: number | null;
+  finalOralGrade?: number | null;
+  finalWrittenGrade?: number | null;
+}) {
+  const program = programGroupLabel(report.programGroup).toUpperCase();
+  const levelPct =
+    report.levelScorePercent != null ? `${report.levelScorePercent}%` : "%";
+
+  return (
+    <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[var(--shadow-sm)]">
+      <div className="relative border-b border-slate-200 px-5 py-4">
+        <div className="flex items-start justify-between gap-4">
+          <div className="min-w-0 flex-1">
+            <div className="inline-block border-2 border-slate-700 px-4 py-1.5">
+              <h2 className="text-lg font-bold tracking-wide text-slate-800">LEVEL REPORT</h2>
+            </div>
+            <p className="mt-4 text-sm">
+              <span className="font-bold text-slate-800">STUDENT&apos;S NAME:</span>{" "}
+              <span className="uppercase text-slate-900">{studentName}</span>
+            </p>
+            <p className="mt-2 text-sm">
+              <span className="font-bold text-slate-800">LEVEL:</span>
+            </p>
+            <p className="mt-1 text-center text-sm font-semibold tracking-wide text-slate-700">
+              {program}
+            </p>
+            <p className="mt-1 text-center text-xs text-slate-500">
+              Nivel {String(report.levelNumber).padStart(2, "0")} · {report.bookName}
+            </p>
+          </div>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/logo.jpeg" alt="" className="h-20 w-20 shrink-0 rounded-full object-cover" />
+        </div>
+      </div>
+
+      <div className="px-5 py-4">
+        <div className="overflow-hidden border border-slate-400">
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="bg-slate-900 text-white">
+                <th className="px-3 py-2 text-center" colSpan={2}>
+                  ORAL EVALUATION
+                </th>
+                <th className="border-l border-slate-600 px-3 py-2 text-center">
+                  WRITTEN EVALUATION
+                </th>
+              </tr>
+              <tr className="bg-slate-200 text-xs text-slate-800">
+                <th className="px-2 py-2 font-semibold">CLASS PERFORMANCE (10 points)</th>
+                <th className="px-2 py-2 font-semibold">FINAL ORAL GRADE (90 points)</th>
+                <th className="border-l border-slate-300 px-2 py-2 font-semibold">
+                  FINAL WRITTEN GRADE (100 points)
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td className="border-t border-slate-300 px-3 py-4 text-center text-lg text-slate-800">
+                  {classPerformanceScore ?? ""}
+                </td>
+                <td className="border-t border-slate-300 px-3 py-4 text-center text-lg text-slate-800">
+                  {finalOralGrade ?? ""}
+                </td>
+                <td className="border-t border-l border-slate-300 px-3 py-4 text-center text-lg text-slate-800">
+                  {finalWrittenGrade ?? ""}
+                </td>
+              </tr>
+            </tbody>
+          </table>
+          <div className="border-t border-slate-400 bg-slate-200 px-4 py-3 text-center text-sm font-bold text-slate-900">
+            LEVEL SCORE: <span className="text-[var(--accent)]">{levelPct}</span>
+          </div>
+        </div>
+
+        <p className="mt-4 text-center text-xs leading-relaxed text-slate-600">
+          El índice porcentual expresado por el desempeño del participante está calculado en base a
+          100% siendo esta la ponderación más alta y 70% el mínimo aprobatorio para este nivel.
+        </p>
+        <p className="tagline mt-3 text-center text-sm text-[var(--accent)]">
+          Saber inglés te permitirá destacar del resto…
+        </p>
+      </div>
+
+      <div className="flex justify-end border-t border-slate-100 px-5 py-4">
+        <StudentPdfDownloadButton reportId={report.reportId} label="Descargar PDF" />
+      </div>
+    </div>
+  );
+}
