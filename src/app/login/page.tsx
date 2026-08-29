@@ -95,6 +95,14 @@ export default function LoginPage() {
               onChange={(e) => setPassword(e.target.value)}
               className="input-field"
             />
+            <div className="mt-1.5 text-right">
+              <Link
+                href="/login/recuperar?rol=teacher"
+                className="text-sm text-[var(--primary)] hover:underline"
+              >
+                ¿Olvidaste tu contraseña?
+              </Link>
+            </div>
           </div>
           {error && (
             <p className="rounded-xl border border-red-100 bg-red-50 px-3 py-2.5 text-sm text-red-700">

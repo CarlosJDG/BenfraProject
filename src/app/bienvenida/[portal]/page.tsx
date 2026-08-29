@@ -11,6 +11,11 @@ export default async function BienvenidaRedirectPage({
   params: Promise<{ portal: string }>;
 }) {
   const { portal } = await params;
-  const config = PORTAL_INTROS[portal as PortalIntroId];
-  redirect(config?.loginHref ?? "/");
+  const legacyMap: Record<string, string> = {
+    personal: "/login/director",
+    director: "/login/director",
+    profesor: "/login/profesor",
+    estudiante: "/estudiante/login",
+  };
+  redirect(legacyMap[portal] ?? PORTAL_INTROS[portal as PortalIntroId]?.loginHref ?? "/");
 }

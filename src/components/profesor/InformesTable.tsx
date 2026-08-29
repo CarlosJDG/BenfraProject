@@ -19,7 +19,15 @@ export function InformesTable({ reports }: { reports: Report[] }) {
       <div className="rounded-2xl border border-dashed border-slate-300 bg-white/80 p-8 text-center">
         <p className="text-4xl">📋</p>
         <p className="mt-3 font-semibold text-slate-700">Aún no hay informes</p>
-        <p className="mt-1 text-sm text-slate-500">Crea uno desde Mis grupos cuando estés listo.</p>
+        <p className="mt-1 text-sm text-slate-500">
+          Ve a <strong>Mis grupos</strong> y pulsa <strong>+ Informe de nivel</strong>.
+        </p>
+        <Link
+          href="/profesor/grupos"
+          className="mt-4 inline-flex rounded-xl bg-[var(--primary)] px-4 py-2.5 text-sm font-semibold text-white shadow-md hover:bg-[var(--primary-light)]"
+        >
+          Ir a Mis grupos
+        </Link>
       </div>
     );
   }

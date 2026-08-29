@@ -8,7 +8,7 @@ export default async function NuevoGrupoPage() {
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) redirect("/login");
+  if (!user) redirect("/login/director");
 
   const { data: profile } = await supabase
     .from("profiles")
@@ -32,7 +32,7 @@ export default async function NuevoGrupoPage() {
   return (
     <div className="mx-auto max-w-xl space-y-4">
       <BackLink href="/director/grupos" label="Gestión de grupos" />
-      <PageHeader title="Nuevo grupo" description="Asigna profesor, programa, nivel y horario." />
+      <PageHeader title="Nuevo grupo" />
       <NuevoGrupoForm teachers={teachers ?? []} levels={levels ?? []} />
     </div>
   );

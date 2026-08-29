@@ -45,7 +45,12 @@ export async function GET(
     .single();
 
   if (!report?.scan_storage_path) {
-    return NextResponse.json({ error: "No hay archivo adjunto" }, { status: 404 });
+    const origin = new URL(_request.url).origin;
+    const backPath =
+      role === "director"
+        ? `/director/informe/${id}?tab=documentos`
+        : `/profesor/informe/${id}`;
+    return NextResponse.redirect(new URL(backPath, origin), 302);
   }
 
   const { data: signed, error } = await supabase.storage

@@ -18,7 +18,7 @@ export async function GET(
     data: { user },
   } = await supabase.auth.getUser();
 
-  if (!user) redirect("/login");
+  if (!user) redirect("/login/profesor");
 
   const { data: profile } = await supabase
     .from("profiles")

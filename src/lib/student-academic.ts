@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { ACADEMIC_TRACKS, type AcademicTrackId } from "@/lib/academic-tracks";
+import { normalizeDocumentId } from "@/lib/identity";
 import { findStudentsByDocument } from "@/lib/student-portal";
 import type { StudentReportItem } from "@/lib/student-portal";
 
@@ -61,18 +62,23 @@ function scoreByLevel(reports: StudentReportItem[]): Map<number, StudentReportIt
 
 export function buildAcademicRecord(
   trackId: AcademicTrackId,
-  reports: StudentReportItem[]
+  reports: StudentReportItem[],
+  historical: { display_level: number; score_percent: number | null }[] = []
 ): AcademicRecord {
   const track = ACADEMIC_TRACKS[trackId];
   const byLevel = scoreByLevel(reports);
+  const histByDisplay = new Map(
+    historical.map((h) => [h.display_level, h.score_percent])
+  );
 
   const rows: LevelScoreRow[] = track.levels.map((level) => {
     const hit = level.levelNumber != null ? byLevel.get(level.levelNumber) : undefined;
+    const histScore = histByDisplay.get(level.displayLevel);
     return {
       displayLevel: level.displayLevel,
       levelNumber: level.levelNumber,
       cefr: level.cefr,
-      score: hit?.levelScorePercent ?? null,
+      score: hit?.levelScorePercent ?? histScore ?? null,
       bookName: hit?.bookName ?? null,
       submittedAt: hit?.submittedAt ?? null,
       reportId: hit?.reportId ?? null,
@@ -94,6 +100,22 @@ export function buildAcademicRecord(
     rows,
     average,
   };
+}
+
+export async function getHistoricalLevelScores(
+  supabase: SupabaseClient,
+  ci: string,
+  track: AcademicTrackId
+) {
+  const normalized = normalizeDocumentId(ci);
+  const { data, error } = await supabase
+    .from("student_level_scores")
+    .select("display_level, score_percent, level_number")
+    .eq("ci_normalized", normalized)
+    .eq("track", track);
+
+  if (error) return [];
+  return data ?? [];
 }
 
 export async function getConversationalSessions(

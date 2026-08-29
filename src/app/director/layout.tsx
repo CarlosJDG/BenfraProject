@@ -9,7 +9,7 @@ export default async function DirectorLayout({ children }: { children: React.Rea
     data: { user },
   } = await supabase.auth.getUser();
 
-  if (!user) redirect("/login");
+  if (!user) redirect("/login/director");
 
   const { data: profile } = await supabase
     .from("profiles")

@@ -7,18 +7,22 @@ import { TAGLINE } from "@/lib/program-groups";
 
 const PORTALS = [
   {
-    href: "/login",
-    title: "Personal",
-    subtitle: "Director y profesores",
-    description: "Consolidado, grupos, informes, retroalimentación y envíos.",
-    accent: "bg-[var(--primary)]",
+    href: "/login/director",
+    title: "Director",
+    subtitle: "Dirección académica",
+    accent: "from-[var(--primary-dark)] to-[var(--primary)]",
+  },
+  {
+    href: "/login/profesor",
+    title: "Profesor",
+    subtitle: "Portal docente",
+    accent: "from-[var(--gold)] to-[#e8c56a]",
   },
   {
     href: "/estudiante/login",
     title: "Estudiante",
     subtitle: "Alumnos y representantes",
-    description: "Consulta tus resultados, actualiza datos y descarga informes PDF.",
-    accent: "bg-emerald-600",
+    accent: "from-[var(--accent)] to-[#e0304a]",
   },
 ] as const;
 
@@ -36,7 +40,7 @@ export default async function HomePage() {
       .single();
 
     if (profile?.role === "director") redirect("/director");
-    redirect("/profesor");
+    if (profile?.role === "teacher") redirect("/profesor");
   }
 
   const studentSession = await getStudentSession();
@@ -44,7 +48,7 @@ export default async function HomePage() {
 
   return (
     <main className="min-h-screen bg-gradient-to-b from-slate-50 to-slate-100">
-      <div className="mx-auto flex min-h-screen max-w-2xl flex-col items-center justify-center px-4 py-10 text-center">
+      <div className="mx-auto flex min-h-screen max-w-4xl flex-col items-center justify-center px-4 py-10 text-center">
         <Image
           src="/logo.jpeg"
           alt="Benjamin Franklin"
@@ -57,12 +61,9 @@ export default async function HomePage() {
           Centro Educativo Benjamin Franklin
         </h1>
         <p className="tagline mt-3 max-w-sm text-xl">{TAGLINE}</p>
-        <p className="mt-6 max-w-md text-sm text-slate-500">
-          Elige tu portal para acceder al sistema de informes de nivel, calificaciones y resultados
-          académicos.
-        </p>
+        <p className="mt-6 text-sm text-slate-500">Elige tu portal</p>
 
-        <div className="mt-10 grid w-full gap-4 sm:grid-cols-2">
+        <div className="mt-8 grid w-full gap-4 sm:grid-cols-3">
           {PORTALS.map((portal) => (
             <Link
               key={portal.href}
@@ -70,14 +71,13 @@ export default async function HomePage() {
               className="group rounded-2xl border border-[var(--border)] bg-white p-6 text-left shadow-[var(--shadow-sm)] transition hover:border-[var(--primary)]/25 hover:shadow-md"
             >
               <span
-                className={`inline-flex rounded-lg ${portal.accent} px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-white`}
+                className={`inline-flex rounded-lg bg-gradient-to-br ${portal.accent} px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-white`}
               >
                 {portal.subtitle}
               </span>
               <h2 className="mt-3 text-lg font-bold text-[var(--primary-dark)] group-hover:text-[var(--primary)]">
                 {portal.title}
               </h2>
-              <p className="mt-2 text-sm leading-relaxed text-slate-600">{portal.description}</p>
               <span className="mt-4 inline-flex text-sm font-semibold text-[var(--primary)]">
                 Entrar →
               </span>

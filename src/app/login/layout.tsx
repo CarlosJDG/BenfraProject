@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "Iniciar sesión — Benfra",
+  title: "Iniciar sesión — BenfraEnglish",
 };
 
 export default function LoginLayout({ children }: { children: React.ReactNode }) {

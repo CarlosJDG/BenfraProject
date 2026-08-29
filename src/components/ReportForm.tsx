@@ -17,6 +17,7 @@ import {
   clampScore,
   sumOralTest,
 } from "@/lib/scoring";
+import { PDF_LINKS } from "@/lib/pdf-links";
 import { programGroupLabel, TAGLINE, type ProgramGroupId } from "@/lib/program-groups";
 import {
   buildDirectorReportSubmittedMessage,
@@ -25,6 +26,7 @@ import {
 } from "@/lib/whatsapp";
 import { useConfirm } from "@/components/ConfirmProvider";
 import { ReportDocumentsPanel } from "@/components/ReportDocumentsPanel";
+import { TeacherDirectorNotifyBar } from "@/components/TeacherDirectorNotifyBar";
 import { TeacherFeedbackView } from "@/components/TeacherFeedbackView";
 import { BackLink, Button, Card } from "@/components/ui";
 
@@ -107,6 +109,10 @@ export default function ReportForm({
   const [observations, setObservations] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [teacherName, setTeacherName] = useState("");
+  const [directorContact, setDirectorContact] = useState<{
+    fullName: string;
+    phone: string | null;
+  } | null>(null);
 
   const readOnly = !directorMode && report?.status === "submitted";
   const documentsVisible = showDocumentsPanel ?? !directorMode;
@@ -117,7 +123,7 @@ export default function ReportForm({
         data: { user },
       } = await supabase.auth.getUser();
       if (!user) {
-        router.push("/login");
+        router.push("/login/profesor");
         return;
       }
 
@@ -269,6 +275,25 @@ export default function ReportForm({
     load();
   }, [courseId, reportId, router, supabase]);
 
+  useEffect(() => {
+    if (directorMode || report?.status !== "submitted") return;
+    async function loadDirector() {
+      const { data: directors } = await supabase
+        .from("profiles")
+        .select("full_name, phone_whatsapp")
+        .eq("role", "director")
+        .limit(1);
+      const director = directors?.[0];
+      if (director) {
+        setDirectorContact({
+          fullName: director.full_name ?? "Director",
+          phone: director.phone_whatsapp ?? null,
+        });
+      }
+    }
+    void loadDirector();
+  }, [directorMode, report?.status, supabase]);
+
   function updateEntry(studentId: string, patch: Partial<ReportEntry>) {
     if (readOnly || !report) return;
     const threshold = course?.levels?.passing_threshold ?? 70;
@@ -370,6 +395,14 @@ export default function ReportForm({
     return true;
   }
 
+  async function updateReportPdf() {
+    if (!report || readOnly) return;
+    const ok = await persistEntries(false);
+    if (ok) {
+      window.open(PDF_LINKS.report(report.id), "_blank", "noopener,noreferrer");
+    }
+  }
+
   async function submitReport() {
     if (!report || readOnly) return;
     const confirmed = await confirm({
@@ -431,6 +464,14 @@ export default function ReportForm({
       );
     }
 
+    void fetch(`/api/reports/${report.id}/email`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ kind: "director_report_submitted" }),
+    }).catch(() => {
+      /* WhatsApp sigue siendo el canal principal si el correo no está configurado */
+    });
+
     setSaving(false);
     router.push("/profesor");
     router.refresh();
@@ -459,7 +500,7 @@ export default function ReportForm({
   );
 
   return (
-    <div className="pb-24">
+    <div className="pb-8">
       {!directorMode && (
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
         <BackLink
@@ -552,6 +593,19 @@ export default function ReportForm({
             backBasePath={directorMode ? "director" : "profesor"}
           />
         )}
+
+        {!directorMode && report?.status === "submitted" && report.id && directorContact ? (
+          <TeacherDirectorNotifyBar
+            reportId={report.id}
+            reportSubmitted
+            directorPhone={directorContact.phone}
+            directorName={directorContact.fullName.split(/\s+/)[0] ?? "Director"}
+            teacherName={teacherName}
+            groupLabel={groupLabel}
+            levelNumber={report.level_number}
+            scheduleTime={report.schedule_time}
+          />
+        ) : null}
 
         <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-sm">
           <table className="min-w-[900px] text-xs">
@@ -738,19 +792,28 @@ export default function ReportForm({
         </Card>
 
         {!readOnly && students.length > 0 && (
-          <div className="fixed bottom-0 left-0 right-0 z-20 flex gap-3 border-t border-slate-200 bg-white/95 p-4 shadow-lg backdrop-blur-sm lg:left-[var(--sidebar-width)]">
+          <div className="sticky bottom-0 z-20 mt-6 flex flex-wrap gap-3 rounded-xl border border-slate-200 bg-white/95 p-4 shadow-[0_-4px_24px_rgb(15_36_64_/_0.08)] backdrop-blur-sm">
             <Button
-              variant="secondary"
-              className="flex-1"
+              variant="primary"
+              className="min-w-[9rem] flex-1"
               disabled={saving}
               onClick={() => persistEntries(true)}
             >
-              {directorMode ? "Guardar cambios" : "Guardar borrador"}
+              {saving ? "Guardando…" : directorMode ? "Guardar cambios" : "Guardar borrador"}
             </Button>
-            {!directorMode && (
+            {directorMode ? (
+              <Button
+                variant="accent"
+                className="min-w-[9rem] flex-1"
+                disabled={saving}
+                onClick={updateReportPdf}
+              >
+                {saving ? "Actualizando…" : "Actualizar informe"}
+              </Button>
+            ) : (
               <Button
                 variant="danger"
-                className="flex-1"
+                className="min-w-[9rem] flex-1"
                 disabled={saving}
                 onClick={submitReport}
               >

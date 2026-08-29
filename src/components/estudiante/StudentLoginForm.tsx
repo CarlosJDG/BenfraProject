@@ -114,6 +114,14 @@ export function StudentLoginForm() {
                   className="input-field"
                   placeholder="Tu PIN personal"
                 />
+                <div className="mt-1.5 text-right">
+                  <Link
+                    href="/estudiante/login/recuperar"
+                    className="text-sm text-[var(--primary)] hover:underline"
+                  >
+                    ¿Olvidaste tu PIN?
+                  </Link>
+                </div>
               </div>
             </>
           ) : (

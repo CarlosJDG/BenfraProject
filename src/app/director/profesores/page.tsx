@@ -7,7 +7,7 @@ export default async function ProfesoresPage() {
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) redirect("/login");
+  if (!user) redirect("/login/director");
 
   const { data: profile } = await supabase
     .from("profiles")

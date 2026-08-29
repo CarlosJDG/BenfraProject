@@ -6,7 +6,11 @@ import {
   hashPin,
   verifyPin,
 } from "@/lib/student-session";
-import { ensureStudentPortal, findStudentsByDocument } from "@/lib/student-portal";
+import {
+  ensureStudentPortal,
+  findStudentsByDocument,
+  isStudentPortalAccessEnabled,
+} from "@/lib/student-portal";
 
 export async function POST(request: Request) {
   try {
@@ -40,6 +44,16 @@ export async function POST(request: Request) {
     const portal = await ensureStudentPortal(supabase, documentId);
     if (!portal) {
       return NextResponse.json({ error: "No se pudo iniciar el portal." }, { status: 500 });
+    }
+
+    if (!isStudentPortalAccessEnabled(portal)) {
+      return NextResponse.json(
+        {
+          error:
+            "Tu acceso al portal está suspendido. Contacta a dirección académica para más información.",
+        },
+        { status: 403 }
+      );
     }
 
     if (!portal.pin_hash) {

@@ -10,7 +10,7 @@ export default async function ProfesorConversacionalIndexPage() {
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) redirect("/login");
+  if (!user) redirect("/login/profesor");
 
   const { data: profile } = await supabase
     .from("profiles")
@@ -23,10 +23,7 @@ export default async function ProfesorConversacionalIndexPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader
-        title="Conversacional"
-        description="Registra clases conversacionales y el desempeño de cada alumno (Fluency, Accuracy, etc.)."
-      />
+      <PageHeader title="Conversacional" />
 
       {!courses.length ? (
         <p className="rounded-2xl border border-dashed border-slate-200 bg-white p-6 text-sm text-slate-600">

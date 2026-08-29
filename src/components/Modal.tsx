@@ -7,12 +7,23 @@ type ModalProps = {
   open: boolean;
   onClose: () => void;
   title: string;
+  subtitle?: string;
   children: React.ReactNode;
   footer?: React.ReactNode;
-  size?: "sm" | "md" | "lg";
+  size?: "sm" | "md" | "lg" | "xl" | "2xl";
+  accent?: "primary" | "accent" | "gold" | "navy";
 };
 
-export function Modal({ open, onClose, title, children, footer, size = "md" }: ModalProps) {
+export function Modal({
+  open,
+  onClose,
+  title,
+  subtitle,
+  children,
+  footer,
+  size = "md",
+  accent = "primary",
+}: ModalProps) {
   const panelRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -30,14 +41,20 @@ export function Modal({ open, onClose, title, children, footer, size = "md" }: M
 
   if (!open) return null;
 
-  const widths = { sm: "max-w-sm", md: "max-w-md", lg: "max-w-lg" };
+  const widths = {
+    sm: "max-w-sm",
+    md: "max-w-md",
+    lg: "max-w-lg",
+    xl: "max-w-xl",
+    "2xl": "max-w-2xl",
+  };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center p-4 sm:items-center">
+    <div className="fixed inset-0 z-50 flex items-end justify-center p-3 sm:items-center sm:p-4">
       <button
         type="button"
         aria-label="Cerrar"
-        className="absolute inset-0 animate-overlay-in bg-slate-900/40 backdrop-blur-[2px]"
+        className="absolute inset-0 animate-overlay-in bg-slate-900/50 backdrop-blur-sm"
         onClick={onClose}
       />
       <div
@@ -45,27 +62,30 @@ export function Modal({ open, onClose, title, children, footer, size = "md" }: M
         role="dialog"
         aria-modal="true"
         aria-labelledby="modal-title"
-        className={`relative w-full ${widths[size]} animate-macos-modal-in overflow-hidden rounded-2xl border border-white/60 bg-white shadow-[var(--shadow-modal)]`}
+        className={`relative flex max-h-[min(92vh,820px)] w-full flex-col ${widths[size]} animate-macos-modal-in overflow-hidden rounded-2xl border border-white/60 bg-white shadow-[var(--shadow-modal)]`}
       >
-        <div className="flex items-center justify-between border-b border-slate-100 bg-gradient-to-b from-slate-50 to-white px-5 py-3.5">
-          <h2 id="modal-title" className="text-base font-semibold text-[var(--primary-dark)]">
-            {title}
-          </h2>
+        <div className={`modal-header modal-header--${accent}`}>
+          <div className="min-w-0 flex-1 pr-4">
+            <h2 id="modal-title" className="text-base font-bold text-white sm:text-lg">
+              {title}
+            </h2>
+            {subtitle ? <p className="mt-0.5 text-xs text-white/80 sm:text-sm">{subtitle}</p> : null}
+          </div>
           <button
             type="button"
             onClick={onClose}
-            className="flex h-7 w-7 items-center justify-center rounded-full text-slate-400 transition hover:bg-slate-100 hover:text-slate-600"
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/15 text-white transition hover:bg-white/25"
             aria-label="Cerrar ventana"
           >
             ✕
           </button>
         </div>
-        <div className="px-5 py-4">{children}</div>
-        {footer && (
-          <div className="flex justify-end gap-2 border-t border-slate-100 bg-slate-50/80 px-5 py-3">
+        <div className="flex-1 overflow-y-auto px-5 py-4">{children}</div>
+        {footer ? (
+          <div className="flex shrink-0 justify-end gap-2 border-t border-slate-100 bg-slate-50/90 px-5 py-3">
             {footer}
           </div>
-        )}
+        ) : null}
       </div>
     </div>
   );

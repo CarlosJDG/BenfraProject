@@ -5,10 +5,11 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ConfirmProvider } from "@/components/ConfirmProvider";
+import { DeveloperWatermark } from "@/components/DeveloperWatermark";
 import { SidebarGreeting } from "@/components/SidebarGreeting";
 import { StudentSignOutButton } from "@/components/estudiante/StudentSignOutButton";
 import { NavIcon } from "@/components/NavIcon";
-import { groupNavBySection, isNavActive, type NavItem } from "@/lib/nav";
+import { groupNavBySection, isNavActive, navAccentStyles, type NavItem } from "@/lib/nav";
 import { TAGLINE } from "@/lib/program-groups";
 
 function SidebarContent({
@@ -67,6 +68,7 @@ function SidebarContent({
               {section.items.map((item) => {
                 const active = isNavActive(pathname, item);
                 const childActive = item.children?.some((c) => isNavActive(pathname, c));
+                const accent = navAccentStyles[item.accent ?? "primary"];
                 return (
                   <div key={item.href}>
                     <Link
@@ -81,13 +83,13 @@ function SidebarContent({
                       }`}
                     >
                       {(active && !childActive) && (
-                        <span className="absolute left-0 top-1/2 h-8 w-1 -translate-y-1/2 rounded-r-full bg-[var(--accent)] shadow-[0_0_12px_rgba(200,16,46,0.6)]" />
+                        <span
+                          className={`absolute left-0 top-1/2 h-8 w-1 -translate-y-1/2 rounded-r-full ${accent.bar} ${accent.glow}`}
+                        />
                       )}
                       <span
                         className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition ${
-                          active && !childActive
-                            ? "bg-[var(--accent)]/90 text-white"
-                            : "bg-white/10 text-white/80 group-hover:bg-white/15"
+                          active && !childActive ? accent.iconActive : accent.iconIdle
                         }`}
                       >
                         <NavIcon name={item.icon} className="h-4 w-4" />
@@ -217,6 +219,8 @@ export function AppShell({
           <footer className="hidden border-t border-[var(--border)] bg-white/50 px-8 py-4 backdrop-blur-sm lg:block">
             <p className="tagline text-center text-sm">{TAGLINE}</p>
           </footer>
+
+          <DeveloperWatermark />
         </div>
       </div>
     </ConfirmProvider>

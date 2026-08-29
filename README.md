@@ -7,7 +7,7 @@ Centro Educativo **Benjamin Franklin** — informes de nivel, calificaciones y c
 - **Frontend:** Next.js 15 + React + Tailwind CSS
 - **Backend / DB / Auth:** Supabase (PostgreSQL + RLS)
 - **Deploy web:** Vercel
-- **APK Android:** Capacitor (fase posterior)
+- **APK Android:** Capacitor — ver [docs/APK.md](docs/APK.md)
 
 ## Requisitos
 
@@ -77,10 +77,21 @@ Basado en los PDFs de refereencia (`docs/reference/`):
 3. Añade las variables `NEXT_PUBLIC_SUPABASE_URL` y `NEXT_PUBLIC_SUPABASE_ANON_KEY`
 4. Deploy
 
+## APK Android
+
+Ver guía completa: **[docs/APK.md](docs/APK.md)**
+
+```bash
+npm run cap:sync
+npm run apk:debug
+```
+
+APK generado: `android/app/build/outputs/apk/debug/BenfraEnglish.apk`
+
 ## Próximos pasos
 
 - [ ] Exportación Excel / PDF
-- [ ] Capacitor → APK Android
+- [x] Capacitor → APK Android
 - [ ] Panel director: alta de cursos y estudiantes desde la UI
 
 ## Referencia

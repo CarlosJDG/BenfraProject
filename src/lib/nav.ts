@@ -9,6 +9,8 @@ export type NavIconName =
   | "certificate"
   | "record";
 
+export type NavAccent = "primary" | "accent" | "gold" | "navy";
+
 export type NavItem = {
   href: string;
   label: string;
@@ -16,88 +18,161 @@ export type NavItem = {
   description?: string;
   matchPrefix?: string;
   section?: string;
+  accent?: NavAccent;
   children?: NavItem[];
 };
 
 export const directorNav: NavItem[] = [
-  { href: "/director", label: "Consolidado", icon: "chart", description: "KPIs e informes", section: "Panel" },
-  { href: "/director/grupos", label: "Grupos y alumnos", icon: "groups", description: "Registrar y editar alumnos", matchPrefix: "/director/grupos", section: "Gestión" },
-  { href: "/director/profesores", label: "Profesores", icon: "teachers", description: "Informes y cuentas", matchPrefix: "/director/profesores", section: "Gestión" },
+  {
+    href: "/director",
+    label: "Consolidado",
+    icon: "chart",
+    section: "Vista general",
+    accent: "primary",
+  },
+  {
+    href: "/director/grupos/nuevo",
+    label: "Nuevo grupo",
+    icon: "groups",
+    section: "Gestión",
+    accent: "accent",
+    matchPrefix: "/director/grupos",
+  },
+  {
+    href: "/director/profesores",
+    label: "Profesores",
+    icon: "teachers",
+    section: "Gestión",
+    accent: "navy",
+    matchPrefix: "/director/profesores",
+  },
+  {
+    href: "/director/record",
+    label: "Récord académico",
+    icon: "record",
+    section: "Gestión",
+    accent: "gold",
+    matchPrefix: "/director/record",
+  },
+  {
+    href: "/director/whatsapp",
+    label: "WhatsApp",
+    icon: "profile",
+    section: "Comunicación",
+    accent: "gold",
+    description: "Avisos cuando un profesor envía un informe",
+  },
 ];
 
-export const estudianteNav: NavItem[] = [
-  {
-    href: "/estudiante",
-    label: "Inicio",
-    icon: "home",
-    description: "Resumen del día",
-    section: "Panel",
-  },
-  {
-    href: "/estudiante/reporte-actual",
-    label: "Reporte actual",
-    icon: "reports",
-    description: "Informe de nivel vigente",
-    matchPrefix: "/estudiante/reporte-actual",
-    section: "Panel",
-  },
-  {
-    href: "/estudiante/record/intermedio-avanzado",
-    label: "Record académico",
-    icon: "record",
-    description: "Certificaciones de aprobación",
-    matchPrefix: "/estudiante/record",
-    section: "Panel",
-    children: [
-      {
-        href: "/estudiante/record/intermedio-avanzado",
-        label: "Intermedio - Avanzado",
-        icon: "record",
-        matchPrefix: "/estudiante/record/intermedio-avanzado",
-      },
-      {
-        href: "/estudiante/record/avanzado",
-        label: "Avanzado",
-        icon: "record",
-        matchPrefix: "/estudiante/record/avanzado",
-      },
-      {
-        href: "/estudiante/record/conversacional",
-        label: "Conversacional",
-        icon: "record",
-        matchPrefix: "/estudiante/record/conversacional",
-      },
-    ],
-  },
-  {
-    href: "/estudiante/constancia",
-    label: "Constancia de estudio",
-    icon: "certificate",
-    description: "Certificado de inscripción",
-    matchPrefix: "/estudiante/constancia",
-    section: "Panel",
-  },
-];
+export function estudianteNavForPortal(enrolledAvanzado: boolean): NavItem[] {
+  const items: NavItem[] = [
+    {
+      href: "/estudiante",
+      label: "Consolidado",
+      icon: "chart",
+      section: "Vista general",
+      accent: "primary",
+    },
+    {
+      href: "/estudiante/reporte-actual",
+      label: "Informe actual",
+      icon: "reports",
+      section: "Académico",
+      accent: "accent",
+    },
+    {
+      href: "/estudiante/informes",
+      label: "Historial",
+      icon: "chart",
+      section: "Académico",
+      accent: "navy",
+      matchPrefix: "/estudiante/informes",
+    },
+    {
+      href: "/estudiante/constancia",
+      label: "Constancia",
+      icon: "certificate",
+      section: "Documentos",
+      accent: "gold",
+    },
+    {
+      href: "/estudiante/record/intermedio-avanzado",
+      label: "Récord académico",
+      icon: "record",
+      section: "Documentos",
+      accent: "navy",
+      matchPrefix: "/estudiante/record",
+    },
+    {
+      href: "/estudiante/datos",
+      label: "Mis datos",
+      icon: "profile",
+      section: "Cuenta",
+      accent: "primary",
+    },
+  ];
+
+  if (enrolledAvanzado) {
+    const recordIndex = items.findIndex((item) => item.href.includes("/estudiante/record"));
+    if (recordIndex >= 0) {
+      items[recordIndex] = {
+        ...items[recordIndex],
+        description: "Intermedio–Avanzado y Avanzado",
+      };
+    }
+  }
+
+  return items;
+}
+
+export const estudianteNav: NavItem[] = estudianteNavForPortal(false);
 
 export const profesorNav: NavItem[] = [
-  { href: "/profesor", label: "Inicio", icon: "home", description: "Resumen del día", section: "Panel" },
-  { href: "/profesor/grupos", label: "Mis grupos", icon: "groups", description: "Cursos asignados", matchPrefix: "/profesor/grupos", section: "Panel" },
-  { href: "/profesor/alumnos", label: "Mis alumnos", icon: "users", description: "Lista de estudiantes", matchPrefix: "/profesor/alumnos", section: "Panel" },
+  {
+    href: "/profesor",
+    label: "Consolidado",
+    icon: "chart",
+    section: "Vista general",
+    accent: "primary",
+  },
+  {
+    href: "/profesor/grupos",
+    label: "Mis grupos",
+    icon: "groups",
+    section: "Clases",
+    accent: "accent",
+    matchPrefix: "/profesor/grupos",
+  },
+  {
+    href: "/profesor/informe/nuevo",
+    label: "Crear informe",
+    icon: "reports",
+    section: "Clases",
+    accent: "accent",
+  },
   {
     href: "/profesor/informes",
-    label: "Mis informes",
+    label: "Informes",
     icon: "reports",
-    description: "Borradores y enviados",
-    matchPrefix: "/profesor/informe",
-    section: "Panel",
+    section: "Clases",
+    accent: "navy",
+    matchPrefix: "/profesor/informes",
+  },
+  {
+    href: "/profesor/alumnos",
+    label: "Alumnos",
+    icon: "users",
+    section: "Clases",
+    accent: "gold",
+    matchPrefix: "/profesor/alumnos",
   },
   {
     href: "/profesor/conversacional",
     label: "Conversacional",
-    icon: "record",
-    description: "Clases y desempeño",
+    icon: "certificate",
+    section: "Evaluación",
+    accent: "gold",
     matchPrefix: "/profesor/conversacional",
-    section: "Panel",
   },
 ];
 
@@ -136,3 +211,33 @@ export function userInitials(name: string) {
     .map((p) => p[0]?.toUpperCase() ?? "")
     .join("");
 }
+
+export const navAccentStyles: Record<
+  NavAccent,
+  { bar: string; iconActive: string; iconIdle: string; glow: string }
+> = {
+  primary: {
+    bar: "bg-[var(--primary-light)]",
+    iconActive: "bg-[var(--primary-light)] text-white",
+    iconIdle: "bg-white/10 text-white/80 group-hover:bg-[var(--primary-light)]/30",
+    glow: "shadow-[0_0_12px_rgba(45,82,128,0.55)]",
+  },
+  accent: {
+    bar: "bg-[var(--accent)]",
+    iconActive: "bg-[var(--accent)] text-white",
+    iconIdle: "bg-white/10 text-white/80 group-hover:bg-[var(--accent)]/25",
+    glow: "shadow-[0_0_12px_rgba(200,16,46,0.55)]",
+  },
+  gold: {
+    bar: "bg-[var(--gold)]",
+    iconActive: "bg-[var(--gold)] text-[var(--primary-dark)]",
+    iconIdle: "bg-white/10 text-white/80 group-hover:bg-[var(--gold)]/25",
+    glow: "shadow-[0_0_12px_rgba(212,168,67,0.45)]",
+  },
+  navy: {
+    bar: "bg-[#2d5280]",
+    iconActive: "bg-[#2d5280] text-white",
+    iconIdle: "bg-white/10 text-white/80 group-hover:bg-[#2d5280]/35",
+    glow: "shadow-[0_0_12px_rgba(45,82,128,0.45)]",
+  },
+};

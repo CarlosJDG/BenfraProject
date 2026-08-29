@@ -2,8 +2,8 @@ import { redirect } from "next/navigation";
 import { AppShell } from "@/components/AppShell";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getStudentSession } from "@/lib/student-session";
-import { getStudentPortal } from "@/lib/student-portal";
-import { estudianteNav } from "@/lib/nav";
+import { getStudentPortal, isStudentPortalAccessEnabled } from "@/lib/student-portal";
+import { estudianteNavForPortal } from "@/lib/nav";
 
 export default async function EstudiantePortalLayout({
   children,
@@ -14,16 +14,25 @@ export default async function EstudiantePortalLayout({
   if (!session) redirect("/estudiante/login");
 
   let fullName = "Estudiante";
+  let enrolledAvanzado = false;
   try {
     const supabase = createAdminClient();
     const portal = await getStudentPortal(supabase, session.ci);
+    if (!isStudentPortalAccessEnabled(portal)) {
+      redirect("/estudiante/login?blocked=1");
+    }
     fullName = portal?.full_name ?? fullName;
+    enrolledAvanzado = Boolean(portal?.enrolled_avanzado);
   } catch {
     redirect("/estudiante/login");
   }
 
   return (
-    <AppShell role="student" userName={fullName} navItems={estudianteNav}>
+    <AppShell
+      role="student"
+      userName={fullName}
+      navItems={estudianteNavForPortal(enrolledAvanzado)}
+    >
       {children}
     </AppShell>
   );

@@ -1,46 +1,28 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { getTeacherActiveCourses } from "@/lib/queries";
-import { AlumnosPorGrupo } from "@/components/profesor/AlumnosPorGrupo";
-import { PageHeader } from "@/components/ui";
+import { getProfesorPanelData } from "@/lib/profesor-dashboard";
+import { ProfesorAlumnosList } from "@/components/panel/profesor/ProfesorPanelSections";
 
 export default async function ProfesorAlumnosPage() {
   const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) redirect("/login");
+  if (!user) redirect("/login/profesor");
 
-  const { data: profile } = await supabase.from("profiles").select("role, is_active").eq("id", user.id).single();
+  const { data: profile } = await supabase.from("profiles").select("role, full_name").eq("id", user.id).single();
   if (profile?.role === "director") redirect("/director");
 
-  const courses = await getTeacherActiveCourses(supabase, user.id);
-  const courseIds = courses.map((c) => c.id);
-
-  const { data: students } = courseIds.length
-    ? await supabase
-        .from("students")
-        .select("id, course_id, row_number, ci, full_name")
-        .in("course_id", courseIds)
-        .order("row_number")
-    : { data: [] };
-
-  const groups = courses.map((course) => ({
-    courseId: course.id,
-    program_group: course.program_group,
-    level_number: course.level_number,
-    schedule_time: course.schedule_time,
-    book_name: (course.levels as { book_name: string } | null)?.book_name ?? "—",
-    students: (students ?? []).filter((s) => s.course_id === course.id),
-  }));
+  const { groups } = await getProfesorPanelData(user.id);
+  const firstName = profile?.full_name?.split(/\s+/)[0] ?? "Profesor";
 
   return (
-    <div className="space-y-6">
-      <PageHeader
-        title="Mis alumnos"
-        description="Lista por grupo (programa + nivel + horario). Solo lectura: el director mantiene esta base; tú calificas en el informe."
-      />
-      <AlumnosPorGrupo groups={groups} />
+    <div className="space-y-5">
+      <header>
+        <h1 className="text-xl font-bold text-[var(--primary-dark)]">Alumnos</h1>
+        <p className="mt-1 text-sm text-slate-600">Hola, {firstName}</p>
+      </header>
+      <ProfesorAlumnosList groups={groups} />
     </div>
   );
 }

@@ -16,7 +16,7 @@ export default async function NuevoInformePage({
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) redirect("/login");
+  if (!user) redirect("/login/profesor");
 
   const { data: profile } = await supabase
     .from("profiles")
@@ -25,7 +25,7 @@ export default async function NuevoInformePage({
     .single();
 
   if (profile?.role === "director") redirect("/director");
-  if (profile?.is_active === false) redirect("/login");
+  if (profile?.is_active === false) redirect("/login/profesor");
 
   if (!curso) {
     return (

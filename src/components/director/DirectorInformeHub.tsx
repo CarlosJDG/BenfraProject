@@ -4,36 +4,20 @@ import { useRouter, useSearchParams } from "next/navigation";
 import ReportForm from "@/components/ReportForm";
 import { DirectorFeedbackForm } from "@/components/DirectorFeedbackForm";
 import { ReportDocumentsPanel } from "@/components/ReportDocumentsPanel";
-import { WhatsAppSendPanel } from "@/components/WhatsAppSendPanel";
-import { StudentWhatsAppSummaryPanel } from "@/components/director/StudentWhatsAppSummaryPanel";
+import { TeacherSendPanel } from "@/components/TeacherSendPanel";
+import { StudentSendPanel } from "@/components/StudentSendPanel";
 import { TeacherWhatsAppEditor } from "@/components/TeacherWhatsAppEditor";
 import type { ReportStudentSummary } from "@/lib/report-student-summary";
 import { programGroupLabel } from "@/lib/program-groups";
 import { BackLink, Card } from "@/components/ui";
 
-export type InformeTab = "calificaciones" | "retroalimentacion" | "documentos" | "whatsapp";
+export type InformeTab = "calificaciones" | "retroalimentacion" | "documentos" | "envios";
 
-const TABS: { id: InformeTab; label: string; description: string }[] = [
-  {
-    id: "calificaciones",
-    label: "Calificaciones",
-    description: "Editar notas y observaciones del informe",
-  },
-  {
-    id: "retroalimentacion",
-    label: "Retroalimentación",
-    description: "Observaciones del director al profesor",
-  },
-  {
-    id: "documentos",
-    label: "Documentos PDF",
-    description: "Descargar plantilla, informe o subir escaneo",
-  },
-  {
-    id: "whatsapp",
-    label: "Envíos WhatsApp",
-    description: "Profesor y resultados a alumnos",
-  },
+const TABS: { id: InformeTab; label: string }[] = [
+  { id: "calificaciones", label: "Calificaciones" },
+  { id: "retroalimentacion", label: "Retroalimentación" },
+  { id: "documentos", label: "Documentos PDF" },
+  { id: "envios", label: "Envíos" },
 ];
 
 export function DirectorInformeHub({
@@ -42,6 +26,7 @@ export function DirectorInformeHub({
   teacherId,
   teacherName,
   teacherPhone,
+  teacherEmail,
   programGroup,
   levelNumber,
   scheduleTime,
@@ -59,6 +44,7 @@ export function DirectorInformeHub({
   teacherId: string;
   teacherName: string;
   teacherPhone: string | null;
+  teacherEmail: string | null;
   programGroup: string;
   levelNumber: number;
   scheduleTime: string;
@@ -73,8 +59,13 @@ export function DirectorInformeHub({
 }) {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const tabParam = searchParams.get("tab") as InformeTab | null;
-  const activeTab = TABS.some((t) => t.id === tabParam) ? tabParam! : "calificaciones";
+  const tabParam = searchParams.get("tab") as InformeTab | "whatsapp" | null;
+  const activeTab =
+    tabParam === "whatsapp"
+      ? "envios"
+      : TABS.some((t) => t.id === tabParam)
+        ? tabParam!
+        : "calificaciones";
 
   function setTab(tab: InformeTab) {
     router.replace(`/director/informe/${reportId}?tab=${tab}`, { scroll: false });
@@ -132,7 +123,6 @@ export function DirectorInformeHub({
             >
               {tab.label}
             </p>
-            <p className="mt-0.5 text-xs text-slate-500">{tab.description}</p>
           </button>
         ))}
       </nav>
@@ -174,17 +164,18 @@ export function DirectorInformeHub({
             />
           )}
 
-          {activeTab === "whatsapp" && (
-            <div className="space-y-6">
+          {activeTab === "envios" && (
+            <div className="space-y-4">
               <TeacherWhatsAppEditor
                 teacherId={teacherId}
                 teacherName={teacherName}
                 initialPhone={teacherPhone}
               />
-              <WhatsAppSendPanel
+              <TeacherSendPanel
                 reportId={reportId}
                 teacherName={teacherName}
                 teacherPhone={teacherPhone}
+                teacherEmail={teacherEmail}
                 programGroup={programGroup}
                 levelNumber={levelNumber}
                 scheduleTime={scheduleTime}
@@ -192,7 +183,7 @@ export function DirectorInformeHub({
                 feedbackSent={!!feedbackSentAt}
                 reportSubmitted={submitted}
               />
-              <StudentWhatsAppSummaryPanel
+              <StudentSendPanel
                 reportId={reportId}
                 groupLabel={groupLabel}
                 levelNumber={levelNumber}

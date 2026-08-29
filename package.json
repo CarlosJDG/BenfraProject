@@ -7,9 +7,19 @@
     "build": "next build",
     "start": "next start",
     "lint": "next lint",
-    "setup:users": "node scripts/setup-users.mjs"
+    "setup:users": "node scripts/setup-users.mjs",
+    "cap:sync": "node scripts/cap-sync.mjs",
+    "cap:open": "npx cap open android",
+    "icons:android": "python scripts/generate-android-icons.py",
+    "apk:debug": "npm run icons:android && cd android && .\\gradlew.bat assembleDebug",
+    "apk:release": "npm run icons:android && cd android && .\\gradlew.bat assembleRelease"
   },
   "dependencies": {
+    "@capacitor/android": "^8.5.0",
+    "@capacitor/cli": "^8.5.0",
+    "@capacitor/core": "^8.5.0",
+    "@capacitor/splash-screen": "^8.0.2",
+    "@capacitor/status-bar": "^8.0.3",
     "@supabase/ssr": "^0.6.1",
     "@supabase/supabase-js": "^2.49.8",
     "jspdf": "^4.2.1",

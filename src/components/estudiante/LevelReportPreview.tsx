@@ -11,6 +11,7 @@ export function LevelReportPreview({
   classPerformanceScore,
   finalOralGrade,
   finalWrittenGrade,
+  showDownload = true,
 }: {
   report: StudentReportItem;
   studentName: string;
@@ -18,6 +19,7 @@ export function LevelReportPreview({
   classPerformanceScore?: number | null;
   finalOralGrade?: number | null;
   finalWrittenGrade?: number | null;
+  showDownload?: boolean;
 }) {
   const program = programGroupLabel(report.programGroup).toUpperCase();
   const levelPct =
@@ -98,9 +100,11 @@ export function LevelReportPreview({
         </p>
       </div>
 
-      <div className="flex justify-end border-t border-slate-100 px-5 py-4">
-        <StudentPdfDownloadButton reportId={report.reportId} label="Descargar PDF" />
-      </div>
+      {showDownload ? (
+        <div className="flex justify-end border-t border-slate-100 px-5 py-4">
+          <StudentPdfDownloadButton reportId={report.reportId} label="Descargar PDF" />
+        </div>
+      ) : null}
     </div>
   );
 }

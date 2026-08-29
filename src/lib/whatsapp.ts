@@ -94,53 +94,37 @@ export function buildInformePdfWhatsAppMessage(opts: {
   ].join("\n");
 }
 
-function resultHeadline(status: import("@/lib/types").StudentResult | null): string {
-  switch (status) {
-    case "aprobado":
-      return "APROBADO";
-    case "en_riesgo":
-      return "EN RIESGO";
-    case "reprobado":
-      return "REPROBADO";
-    default:
-      return "PENDIENTE";
-  }
-}
-
 export function buildStudentResultWhatsAppMessage(opts: {
   studentName: string;
   groupLabel: string;
   levelNumber: number;
   scheduleTime: string;
   bookName?: string;
-  levelScorePercent: number | null;
-  resultStatus: import("@/lib/types").StudentResult | null;
   portalUrl?: string;
 }): string {
   const level = String(opts.levelNumber).padStart(2, "0");
-  const score = opts.levelScorePercent != null ? `${opts.levelScorePercent}%` : "—";
-  const portalLine = opts.portalUrl
-    ? [
-        "",
-        "Descarga tu informe PDF en el portal del estudiante:",
-        opts.portalUrl,
-        "(Ingresa con tu documento de identidad y PIN)",
-      ]
-    : [];
+  const portal = opts.portalUrl ?? `${getAppBaseUrl()}/estudiante/login`;
+
   return [
-    `Hola ${opts.studentName},`,
+    "*Centro Educativo Benjamin Franklin*",
     "",
-    "*Resultado de nivel — Centro Educativo Benjamin Franklin*",
+    `Hola, ${opts.studentName}`,
     "",
+    "Te informamos que ya está disponible tu resultado de nivel.",
+    "",
+    "*Detalles del curso:*",
     `Programa: ${opts.groupLabel}`,
-    `Nivel: ${level} · Horario: ${opts.scheduleTime}`,
+    `Nivel: ${level}`,
+    `Horario: ${opts.scheduleTime}`,
     opts.bookName ? `Libro: ${opts.bookName}` : "",
     "",
-    `*Resultado: ${resultHeadline(opts.resultStatus)}*`,
-    `Promedio de nivel: ${score}`,
-    ...portalLine,
+    "Ingresa a la plataforma con tu número de documento de identidad y PIN para consultar tu calificación.",
+    portal,
     "",
-    "— Dirección académica",
+    "*Nota:* Recuerda que para visualizar la nota debes estar al día con el pago del nivel.",
+    "",
+    "Atentamente,",
+    "Dirección Académica",
   ]
     .filter(Boolean)
     .join("\n");

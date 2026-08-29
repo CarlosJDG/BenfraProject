@@ -26,21 +26,62 @@ export function Button({
   className = "",
   ...props
 }: React.ButtonHTMLAttributes<HTMLButtonElement> & {
-  variant?: "primary" | "secondary" | "danger";
+  variant?: "primary" | "secondary" | "danger" | "accent" | "gold" | "outline";
 }) {
   const base =
-    "inline-flex items-center justify-center rounded-xl px-4 py-2 text-sm font-semibold transition-all duration-200 disabled:opacity-50 active:scale-[0.98]";
+    "inline-flex items-center justify-center rounded-xl px-4 py-2.5 text-sm font-semibold transition-all duration-200 disabled:opacity-50 active:scale-[0.98]";
   const styles = {
     primary:
-      "bg-[var(--primary)] text-white shadow-sm hover:bg-[var(--primary-light)] hover:shadow-md",
+      "bg-gradient-to-br from-[var(--primary)] to-[var(--primary-light)] text-white shadow-[0_4px_14px_rgb(30_58_95_/_0.28)] hover:shadow-[0_6px_20px_rgb(30_58_95_/_0.34)]",
     secondary:
       "border border-[var(--border)] bg-white text-slate-700 shadow-sm hover:bg-slate-50",
-    danger: "bg-[var(--accent)] text-white shadow-sm hover:opacity-90",
+    danger:
+      "bg-gradient-to-br from-[var(--accent)] to-[#e0304a] text-white shadow-[0_4px_14px_rgb(200_16_46_/_0.28)] hover:opacity-95",
+    accent:
+      "bg-gradient-to-br from-[var(--accent)] to-[#e0304a] text-white shadow-[0_4px_14px_rgb(200_16_46_/_0.28)] hover:shadow-[0_6px_20px_rgb(200_16_46_/_0.34)]",
+    gold:
+      "bg-gradient-to-br from-[var(--gold)] to-[#e8c56a] text-[var(--primary-dark)] shadow-[0_4px_14px_rgb(212_168_67_/_0.3)]",
+    outline:
+      "border-2 border-[var(--primary)]/25 bg-white text-[var(--primary)] hover:bg-[var(--primary)]/5",
   };
   return (
     <button className={`${base} ${styles[variant]} ${className}`} {...props}>
       {children}
     </button>
+  );
+}
+
+export function ButtonLink({
+  href,
+  children,
+  variant = "primary",
+  className = "",
+}: {
+  href: string;
+  children: React.ReactNode;
+  variant?: "primary" | "secondary" | "danger" | "accent" | "gold" | "outline";
+  className?: string;
+}) {
+  const base =
+    "inline-flex items-center justify-center rounded-xl px-4 py-2.5 text-sm font-semibold transition-all duration-200 active:scale-[0.98]";
+  const styles = {
+    primary:
+      "bg-gradient-to-br from-[var(--primary)] to-[var(--primary-light)] text-white shadow-[0_4px_14px_rgb(30_58_95_/_0.28)] hover:shadow-[0_6px_20px_rgb(30_58_95_/_0.34)]",
+    secondary:
+      "border border-[var(--border)] bg-white text-slate-700 shadow-sm hover:bg-slate-50",
+    danger:
+      "bg-gradient-to-br from-[var(--accent)] to-[#e0304a] text-white shadow-[0_4px_14px_rgb(200_16_46_/_0.28)]",
+    accent:
+      "bg-gradient-to-br from-[var(--accent)] to-[#e0304a] text-white shadow-[0_4px_14px_rgb(200_16_46_/_0.28)] hover:shadow-[0_6px_20px_rgb(200_16_46_/_0.34)]",
+    gold:
+      "bg-gradient-to-br from-[var(--gold)] to-[#e8c56a] text-[var(--primary-dark)] shadow-[0_4px_14px_rgb(212_168_67_/_0.3)]",
+    outline:
+      "border-2 border-[var(--primary)]/25 bg-white text-[var(--primary)] hover:bg-[var(--primary)]/5",
+  };
+  return (
+    <Link href={href} className={`${base} ${styles[variant]} ${className}`}>
+      {children}
+    </Link>
   );
 }
 

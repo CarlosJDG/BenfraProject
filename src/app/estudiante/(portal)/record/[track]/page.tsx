@@ -6,6 +6,7 @@ import { getStudentPortal, getStudentSubmittedReports } from "@/lib/student-port
 import {
   buildAcademicRecord,
   getConversationalSessions,
+  getHistoricalLevelScores,
 } from "@/lib/student-academic";
 import { StudentPortalHero } from "@/components/estudiante/StudentPortalHero";
 import {
@@ -28,6 +29,10 @@ export default async function RecordAcademicoPage({
   const portal = await getStudentPortal(supabase, session.ci);
   if (!portal) redirect("/estudiante/login");
 
+  if (track === "avanzado" && !portal.enrolled_avanzado) {
+    redirect("/estudiante/record/intermedio-avanzado");
+  }
+
   const firstName = portal.full_name.split(/\s+/)[0] ?? portal.full_name;
   const trackMeta = ACADEMIC_TRACKS[track];
 
@@ -48,7 +53,8 @@ export default async function RecordAcademicoPage({
   }
 
   const reports = await getStudentSubmittedReports(supabase, session.ci);
-  const record = buildAcademicRecord(track, reports);
+  const historical = await getHistoricalLevelScores(supabase, session.ci, track);
+  const record = buildAcademicRecord(track, reports, historical);
 
   return (
     <div className="space-y-6">

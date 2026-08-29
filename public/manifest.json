@@ -1,7 +1,7 @@
 {
-  "name": "Benfra — Benjamin Franklin",
-  "short_name": "Benfra",
-  "description": "Dashboard académico Centro Educativo Benjamin Franklin",
+  "name": "BenfraEnglish",
+  "short_name": "BenfraEnglish",
+  "description": "Centro Educativo Benjamin Franklin — informes, calificaciones y portal estudiante",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#f8fafc",

@@ -6,7 +6,7 @@ import {
   studentResultPdfFilename,
 } from "@/lib/generate-student-result-pdf";
 import { getStudentSession, normalizeCi } from "@/lib/student-session";
-import { findStudentsByCi } from "@/lib/student-portal";
+import { assertStudentPortalAccess, findStudentsByCi } from "@/lib/student-portal";
 
 export async function GET(
   _request: Request,
@@ -21,6 +21,10 @@ export async function GET(
 
   try {
     const supabase = createAdminClient();
+    const access = await assertStudentPortalAccess(supabase, session.ci);
+    if (!access.allowed) {
+      return NextResponse.json({ error: access.message }, { status: 403 });
+    }
     const matches = await findStudentsByCi(supabase, session.ci);
     const studentIds = matches.map((s) => s.id);
     if (!studentIds.length) {

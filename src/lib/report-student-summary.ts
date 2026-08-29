@@ -1,12 +1,16 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { normalizeDocumentId } from "@/lib/identity";
+import { createAdminClient } from "@/lib/supabase/admin";
 import type { StudentResult } from "@/lib/types";
 import { resultLabel } from "@/lib/types";
+import { normalizeEmail } from "@/lib/send-email";
 
 export type StudentResultRow = {
   studentId: string;
   rowNumber: number;
   fullName: string;
   phoneWhatsapp: string | null;
+  email: string | null;
   levelScorePercent: number | null;
   resultStatus: StudentResult | null;
   resultLabelText: string;
@@ -32,7 +36,7 @@ export async function getReportStudentSummary(
   const [{ data: students }, { data: entries }] = await Promise.all([
     supabase
       .from("students")
-      .select("id, row_number, full_name, phone_whatsapp")
+      .select("id, row_number, full_name, phone_whatsapp, ci")
       .eq("course_id", report.course_id)
       .order("row_number"),
     supabase
@@ -41,16 +45,39 @@ export async function getReportStudentSummary(
       .eq("report_id", reportId),
   ]);
 
+  const normalizedCis = (students ?? [])
+    .map((s) => normalizeDocumentId(s.ci ?? ""))
+    .filter(Boolean);
+
+  const emailByCi: Record<string, string | null> = {};
+  if (normalizedCis.length) {
+    try {
+      const admin = createAdminClient();
+      const { data: portals } = await admin
+        .from("student_portal")
+        .select("ci_normalized, email")
+        .in("ci_normalized", normalizedCis);
+
+      for (const portal of portals ?? []) {
+        emailByCi[portal.ci_normalized] = normalizeEmail(portal.email);
+      }
+    } catch {
+      /* sin service role no se pueden leer correos del portal */
+    }
+  }
+
   const entryMap = Object.fromEntries((entries ?? []).map((e) => [e.student_id, e]));
 
   const rows: StudentResultRow[] = (students ?? []).map((s) => {
     const entry = entryMap[s.id];
     const status = (entry?.result_status as StudentResult | null) ?? null;
+    const ciKey = normalizeDocumentId(s.ci ?? "");
     return {
       studentId: s.id,
       rowNumber: s.row_number,
       fullName: s.full_name,
       phoneWhatsapp: s.phone_whatsapp ?? null,
+      email: ciKey ? emailByCi[ciKey] ?? null : null,
       levelScorePercent: entry?.level_score_percent ?? null,
       resultStatus: status,
       resultLabelText: resultLabel(status),

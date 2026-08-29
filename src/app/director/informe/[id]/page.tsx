@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { DirectorInformeHub } from "@/components/director/DirectorInformeHub";
 import { getReportStudentSummary } from "@/lib/report-student-summary";
+import { getProfileAuthEmail } from "@/lib/auth-emails";
 import { createClient } from "@/lib/supabase/server";
 
 export default async function DirectorInformePage({
@@ -18,7 +19,7 @@ export default async function DirectorInformePage({
     data: { user },
   } = await supabase.auth.getUser();
 
-  if (!user) redirect("/login");
+  if (!user) redirect("/login/director");
 
   const { data: profile } = await supabase
     .from("profiles")
@@ -53,6 +54,7 @@ export default async function DirectorInformePage({
   ]);
 
   const bookName = (course?.levels as { book_name: string } | null)?.book_name ?? "—";
+  const teacherEmail = await getProfileAuthEmail(report.teacher_id);
 
   const backHref =
     desde === "profesor" && report.teacher_id
@@ -67,6 +69,7 @@ export default async function DirectorInformePage({
         teacherId={report.teacher_id}
         teacherName={teacher?.full_name ?? "—"}
         teacherPhone={teacher?.phone_whatsapp ?? null}
+        teacherEmail={teacherEmail}
         programGroup={report.program_group}
         levelNumber={report.level_number}
         scheduleTime={report.schedule_time}

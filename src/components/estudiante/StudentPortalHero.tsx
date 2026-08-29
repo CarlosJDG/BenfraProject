@@ -21,13 +21,13 @@ export function StudentPortalHero({ firstName }: { firstName: string }) {
           <span className="inline-block rounded-full border border-white/20 bg-white/10 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.16em] text-white/80">
             Portal estudiante
           </span>
-          <h1 className="mt-3 text-3xl font-bold tracking-tight sm:text-4xl">
+          <h1 className="mt-3 text-3xl font-bold tracking-tight text-white sm:text-4xl">
             Hello, {displayName}!
           </h1>
-          <p className="mt-2 max-w-xl text-sm italic text-white/75 sm:text-base">
+          <p className="mt-2 max-w-xl text-sm text-white/90 sm:text-base">
             Saber inglés te permitirá destacar del resto…
           </p>
-          <span className="mt-4 inline-block rounded-full bg-violet-600/80 px-4 py-1.5 text-xs font-semibold capitalize text-white shadow-lg">
+          <span className="mt-4 inline-block rounded-full bg-white px-4 py-1.5 text-xs font-semibold capitalize text-[var(--primary-dark)] shadow-lg">
             {formatToday()}
           </span>
         </div>

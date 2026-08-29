@@ -5,8 +5,7 @@ import { TAGLINE } from "@/lib/program-groups";
 import { programGroupLabel } from "@/lib/program-groups";
 import { pdfResponse } from "@/lib/generate-report-pdf";
 
-const PRIMARY: [number, number, number] = [30, 58, 95];
-const ACCENT: [number, number, number] = [200, 16, 46];
+const BLACK: [number, number, number] = [0, 0, 0];
 
 export type ConstanciaPdfData = {
   studentName: string;
@@ -19,10 +18,16 @@ export type ConstanciaPdfData = {
 
 function loadLogoDataUrl(): string | null {
   try {
-    const logoPath = path.join(process.cwd(), "public", "logo.jpeg");
-    if (!fs.existsSync(logoPath)) return null;
-    const buffer = fs.readFileSync(logoPath);
-    return `data:image/jpeg;base64,${buffer.toString("base64")}`;
+    const candidates = [
+      path.join(process.cwd(), "public", "logo.jpeg"),
+      path.join(process.cwd(), "logo.jpeg"),
+    ];
+    for (const logoPath of candidates) {
+      if (!fs.existsSync(logoPath)) continue;
+      const buffer = fs.readFileSync(logoPath);
+      return `data:image/jpeg;base64,${buffer.toString("base64")}`;
+    }
+    return null;
   } catch {
     return null;
   }
@@ -45,11 +50,11 @@ export function generateConstanciaPdf(data: ConstanciaPdfData): Buffer {
 
   const logo = loadLogoDataUrl();
   if (logo) {
-    doc.addImage(logo, "JPEG", pageWidth / 2 - 14, y, 28, 28);
-    y += 34;
+    doc.addImage(logo, "JPEG", pageWidth / 2 - 16, y, 32, 32);
+    y += 38;
   }
 
-  doc.setTextColor(...PRIMARY);
+  doc.setTextColor(...BLACK);
   doc.setFontSize(9);
   doc.setFont("helvetica", "bold");
   doc.text("REPÚBLICA BOLIVARIANA DE VENEZUELA", pageWidth / 2, y, { align: "center" });
@@ -58,7 +63,6 @@ export function generateConstanciaPdf(data: ConstanciaPdfData): Buffer {
   y += 5;
   doc.setFont("helvetica", "normal");
   doc.setFontSize(8);
-  doc.setTextColor(71, 85, 105);
   doc.text("RIF: J-501789495", pageWidth / 2, y, { align: "center" });
   y += 4;
   doc.text(
@@ -71,7 +75,6 @@ export function generateConstanciaPdf(data: ConstanciaPdfData): Buffer {
 
   doc.setFontSize(14);
   doc.setFont("helvetica", "bold");
-  doc.setTextColor(...ACCENT);
   doc.text("CONSTANCIA DE ESTUDIO", pageWidth / 2, y, { align: "center" });
   y += 14;
 
@@ -80,7 +83,7 @@ export function generateConstanciaPdf(data: ConstanciaPdfData): Buffer {
 
   doc.setFontSize(10);
   doc.setFont("helvetica", "normal");
-  doc.setTextColor(30, 41, 59);
+  doc.setTextColor(...BLACK);
 
   const intro =
     "Quien suscribe, Director del Centro Educativo Benjamin Franklin, hace constar por medio de la presente que el(la) estudiante";
@@ -94,7 +97,8 @@ export function generateConstanciaPdf(data: ConstanciaPdfData): Buffer {
 
   doc.setFont("helvetica", "normal");
   doc.setFontSize(10);
-  const detail = `portador(a) del documento de identidad N° ${data.documentId}, se encuentra cursando estudios de idioma inglés en este plantel, en el programa ${groupLabel}, nivel ${level} (${data.bookName}), en el horario ${data.scheduleTime}.`;
+  // Sin nombre del libro (pedido del cliente); solo programa, nivel y horario.
+  const detail = `portador(a) del documento de identidad N° ${data.documentId}, se encuentra cursando estudios de idioma inglés en este plantel, en el programa ${groupLabel}, nivel ${level}, en el horario ${data.scheduleTime}.`;
   const detailLines = doc.splitTextToSize(detail, contentW);
   doc.text(detailLines, margin, y);
   y += detailLines.length * 5 + 8;
@@ -108,7 +112,6 @@ export function generateConstanciaPdf(data: ConstanciaPdfData): Buffer {
   y += 20;
 
   doc.setFont("helvetica", "bold");
-  doc.setTextColor(...PRIMARY);
   doc.text("MSC. JULIO C. DELGADO", pageWidth / 2, y, { align: "center" });
   y += 5;
   doc.setFont("helvetica", "normal");
@@ -116,13 +119,11 @@ export function generateConstanciaPdf(data: ConstanciaPdfData): Buffer {
   doc.text("DIRECTOR", pageWidth / 2, y, { align: "center" });
   y += 12;
 
-  doc.setTextColor(...ACCENT);
   doc.setFontSize(9);
   doc.setFont("helvetica", "italic");
   doc.text(TAGLINE, pageWidth / 2, y, { align: "center" });
   y += 6;
   doc.setFont("helvetica", "normal");
-  doc.setTextColor(100, 116, 139);
   doc.setFontSize(8);
   doc.text("0414-966.91.75 · benfraenglish@gmail.com", pageWidth / 2, y, { align: "center" });
 

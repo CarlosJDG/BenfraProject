@@ -47,7 +47,7 @@ export function AlumnosPorGrupo({ groups }: { groups: CourseBlock[] }) {
         >
           <div className="border-b border-slate-100 bg-gradient-to-r from-[var(--primary)]/5 to-transparent px-5 py-4">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="badge bg-[var(--primary)]/10 text-[var(--primary)]">
+              <span className="badge bg-[var(--primary)] text-white">
                 {programGroupLabel(group.program_group)}
               </span>
               <span className="text-sm font-bold text-[var(--primary-dark)]">

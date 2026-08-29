@@ -1,40 +1,28 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { InformesTable } from "@/components/profesor/InformesTable";
-import { PageHeader } from "@/components/ui";
+import { getProfesorPanelData } from "@/lib/profesor-dashboard";
+import { ProfesorInformesTable } from "@/components/panel/profesor/ProfesorPanelSections";
 
 export default async function ProfesorInformesPage() {
   const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) redirect("/login");
+  if (!user) redirect("/login/profesor");
 
-  const { data: profile } = await supabase.from("profiles").select("role").eq("id", user.id).single();
+  const { data: profile } = await supabase.from("profiles").select("role, full_name").eq("id", user.id).single();
   if (profile?.role === "director") redirect("/director");
 
-  const { data: reports } = await supabase
-    .from("reports")
-    .select("id, course_id, status, level_number, schedule_time, program_group, submitted_at, created_at, director_feedback_sent_at")
-    .eq("teacher_id", user.id)
-    .order("created_at", { ascending: false });
-
-  const enviados = reports?.filter((r) => r.status === "submitted").length ?? 0;
-  const borradores = reports?.filter((r) => r.status === "draft").length ?? 0;
+  const { reports } = await getProfesorPanelData(user.id);
+  const firstName = profile?.full_name?.split(/\s+/)[0] ?? "Profesor";
 
   return (
-    <div className="space-y-6">
-      <PageHeader
-        title="Mis informes"
-        description="Historial de informes de nivel — borradores y enviados."
-      />
-
-      <div className="flex flex-wrap gap-3">
-        <span className="badge bg-emerald-100 text-emerald-800">{enviados} enviados</span>
-        <span className="badge bg-amber-100 text-amber-800">{borradores} borradores</span>
-      </div>
-
-      <InformesTable reports={reports ?? []} />
+    <div className="space-y-5">
+      <header>
+        <h1 className="text-xl font-bold text-[var(--primary-dark)]">Informes</h1>
+        <p className="mt-1 text-sm text-slate-600">Hola, {firstName}</p>
+      </header>
+      <ProfesorInformesTable reports={reports} />
     </div>
   );
 }

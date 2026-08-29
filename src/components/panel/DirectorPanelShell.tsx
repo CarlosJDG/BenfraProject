@@ -1,0 +1,280 @@
+"use client";
+
+import { useState } from "react";
+import { programGroupLabel } from "@/lib/program-groups";
+import { PDF_LINKS } from "@/lib/pdf-links";
+import { resultColor } from "@/lib/types";
+import { Modal } from "@/components/Modal";
+import { ModalActionButton, ModalActionGrid, ModalInfoBox } from "@/components/ModalActionButton";
+import { PanelSection } from "@/components/ProfilePanel";
+import { QuickStat, QuickStatRow } from "@/components/ActionCenter";
+import { Card } from "@/components/ui";
+
+type Report = {
+  id: string;
+  status: string;
+  level_number: number;
+  schedule_time: string;
+  program_group: string;
+  submitted_at: string | null;
+  teacher_id: string;
+  scan_original_name?: string | null;
+};
+
+type Course = {
+  id: string;
+  level_number: number;
+  schedule_time: string;
+  program_group: string;
+  is_active: boolean;
+  teacher_id: string;
+};
+
+export function DirectorPanelShell({
+  firstName,
+  courses,
+  reports,
+  teacherMap,
+  studentCounts,
+  stats,
+}: {
+  firstName: string;
+  courses: Course[];
+  reports: Report[];
+  teacherMap: Record<string, string>;
+  studentCounts: Record<string, number>;
+  stats: {
+    enviados: number;
+    pendientes: number;
+    aprobados: number;
+    enRiesgo: number;
+    reprobados: number;
+    total: number;
+  };
+}) {
+  const [courseModal, setCourseModal] = useState<Course | null>(null);
+  const [reportModal, setReportModal] = useState<Report | null>(null);
+
+  return (
+    <>
+      <div className="space-y-5">
+        <header>
+          <h1 className="text-xl font-bold text-[var(--primary-dark)]">Consolidado</h1>
+          <p className="mt-1 text-sm text-slate-600">Hola, {firstName}</p>
+        </header>
+
+        <QuickStatRow>
+          <QuickStat label="Grupos" value={courses.length} tone="primary" />
+          <QuickStat label="Enviados" value={stats.enviados} tone="success" />
+          <QuickStat label="Borradores" value={stats.pendientes} tone="warning" />
+          <QuickStat
+            label="Riesgo / Reprob."
+            value={stats.enRiesgo + stats.reprobados}
+            tone="accent"
+          />
+        </QuickStatRow>
+
+        <PanelSection id="grupos" title="Grupos y horarios" accent="primary">
+          {!courses.length ? (
+            <ModalInfoBox tone="warning">
+              No hay grupos registrados. Usa <strong>Nuevo grupo</strong> en el menú lateral.
+            </ModalInfoBox>
+          ) : (
+            <div className="data-table-wrap overflow-x-auto">
+              <table className="min-w-full text-sm">
+                <thead className="text-left">
+                  <tr>
+                    <th className="px-3 py-2">Grupo</th>
+                    <th className="px-3 py-2">Nivel</th>
+                    <th className="px-3 py-2">Profesor</th>
+                    <th className="px-3 py-2">Alumnos</th>
+                    <th className="px-3 py-2"></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {courses.map((c) => (
+                    <tr key={c.id} className="border-t border-slate-100">
+                      <td className="px-3 py-2.5">{programGroupLabel(c.program_group)}</td>
+                      <td className="px-3 py-2.5">{String(c.level_number).padStart(2, "0")}</td>
+                      <td className="px-3 py-2.5">{teacherMap[c.teacher_id] ?? "—"}</td>
+                      <td className="px-3 py-2.5">{studentCounts[c.id] ?? 0}</td>
+                      <td className="px-3 py-2.5 text-right">
+                        <button
+                          type="button"
+                          onClick={() => setCourseModal(c)}
+                          className="benfra-btn benfra-btn--primary !px-3 !py-1.5 !text-xs"
+                        >
+                          Acciones
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </PanelSection>
+
+        <PanelSection id="informes" title="Consolidado de informes" accent="navy">
+          <div className="data-table-wrap overflow-x-auto">
+            <table className="min-w-full text-sm">
+              <thead className="text-left">
+                <tr>
+                  <th className="px-3 py-2">Profesor</th>
+                  <th className="px-3 py-2">Grupo</th>
+                  <th className="px-3 py-2">Nivel</th>
+                  <th className="px-3 py-2">Estado</th>
+                  <th className="px-3 py-2"></th>
+                </tr>
+              </thead>
+              <tbody>
+                {!reports.length ? (
+                  <tr>
+                    <td colSpan={5} className="px-3 py-6 text-center text-slate-500">
+                      No hay informes.
+                    </td>
+                  </tr>
+                ) : (
+                  reports.map((r) => (
+                    <tr key={r.id} className="border-t border-slate-100">
+                      <td className="px-3 py-2.5">{teacherMap[r.teacher_id] ?? "—"}</td>
+                      <td className="px-3 py-2.5">{programGroupLabel(r.program_group)}</td>
+                      <td className="px-3 py-2.5">{String(r.level_number).padStart(2, "0")}</td>
+                      <td className="px-3 py-2.5">
+                        <span
+                          className={`badge ${r.status === "submitted" ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-800"}`}
+                        >
+                          {r.status === "submitted" ? "Enviado" : "Borrador"}
+                        </span>
+                      </td>
+                      <td className="px-3 py-2.5 text-right">
+                        <button
+                          type="button"
+                          onClick={() => setReportModal(r)}
+                          className="benfra-btn benfra-btn--accent !px-3 !py-1.5 !text-xs"
+                        >
+                          Gestionar
+                        </button>
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+          {stats.total > 0 ? (
+            <Card className="mt-3 !p-3">
+              <div className="flex flex-wrap gap-2 text-sm">
+                <span className={`rounded-full px-3 py-1 ${resultColor("aprobado")}`}>
+                  Aprobados: {stats.aprobados}
+                </span>
+                <span className={`rounded-full px-3 py-1 ${resultColor("en_riesgo")}`}>
+                  En riesgo: {stats.enRiesgo}
+                </span>
+                <span className={`rounded-full px-3 py-1 ${resultColor("reprobado")}`}>
+                  Reprobados: {stats.reprobados}
+                </span>
+              </div>
+            </Card>
+          ) : null}
+        </PanelSection>
+      </div>
+
+      <Modal
+        open={!!courseModal}
+        onClose={() => setCourseModal(null)}
+        title={courseModal ? programGroupLabel(courseModal.program_group) : ""}
+        subtitle={
+          courseModal
+            ? `Nivel ${String(courseModal.level_number).padStart(2, "0")} · ${courseModal.schedule_time}`
+            : undefined
+        }
+        size="md"
+        accent="primary"
+      >
+        {courseModal ? (
+          <ModalActionGrid>
+            <ModalActionButton
+              icon="groups"
+              title="Gestionar alumnos"
+              variant="accent"
+              href={`/director/grupos/${courseModal.id}`}
+            />
+            <ModalActionButton
+              icon="reports"
+              title="Descargar plantilla PDF"
+              variant="gold"
+              href={PDF_LINKS.template(courseModal.id)}
+            />
+            <ModalActionButton
+              icon="teachers"
+              title="Profesor asignado"
+              description={teacherMap[courseModal.teacher_id] ?? "—"}
+              variant="neutral"
+              disabled
+            />
+            <ModalInfoBox tone={courseModal.is_active ? "success" : "warning"}>
+              Estado: {courseModal.is_active ? "Activo" : "Archivado"} ·{" "}
+              {studentCounts[courseModal.id] ?? 0} alumnos
+            </ModalInfoBox>
+          </ModalActionGrid>
+        ) : null}
+      </Modal>
+
+      <Modal
+        open={!!reportModal}
+        onClose={() => setReportModal(null)}
+        title={reportModal ? `Informe · Nivel ${String(reportModal.level_number).padStart(2, "0")}` : ""}
+        subtitle={
+          reportModal
+            ? `${programGroupLabel(reportModal.program_group)} · ${teacherMap[reportModal.teacher_id] ?? ""}`
+            : undefined
+        }
+        size="md"
+        accent="navy"
+      >
+        {reportModal ? (
+          <ModalActionGrid>
+            <ModalActionButton
+              icon="chart"
+              title="Gestionar informe"
+              variant="accent"
+              href={`/director/informe/${reportModal.id}`}
+            />
+            {reportModal.status === "submitted" ? (
+              <>
+                <ModalActionButton
+                  icon="reports"
+                  title="Descargar PDF"
+                  variant="gold"
+                  href={PDF_LINKS.report(reportModal.id)}
+                  external
+                />
+                {reportModal.scan_original_name ? (
+                  <ModalActionButton
+                    icon="reports"
+                    title="PDF escaneado"
+                    description={reportModal.scan_original_name}
+                    variant="primary"
+                    href={PDF_LINKS.scan(reportModal.id)}
+                    external
+                  />
+                ) : (
+                  <ModalActionButton
+                    icon="reports"
+                    title="Subir PDF escaneado"
+                    description="Aún no hay copia escaneada del informe"
+                    variant="neutral"
+                    href={`/director/informe/${reportModal.id}?tab=documentos`}
+                  />
+                )}
+              </>
+            ) : (
+              <ModalInfoBox tone="warning">Este informe aún está en borrador.</ModalInfoBox>
+            )}
+          </ModalActionGrid>
+        ) : null}
+      </Modal>
+    </>
+  );
+}

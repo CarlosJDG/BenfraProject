@@ -29,7 +29,7 @@ export function GrupoCards({ courses }: { courses: Course[] }) {
       {courses.map((course) => (
         <article key={course.id} className="group-card p-5">
           <div className="flex items-start justify-between gap-2">
-            <span className="badge bg-[var(--primary)]/10 text-[var(--primary)]">
+            <span className="badge bg-[var(--primary)] text-white">
               {programGroupLabel(course.program_group)}
             </span>
             {course.levels?.cefr_level && (

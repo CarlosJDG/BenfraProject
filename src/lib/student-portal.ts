@@ -9,7 +9,27 @@ export type StudentPortalRecord = {
   pin_hash: string | null;
   phone_whatsapp: string | null;
   email: string | null;
+  enrolled_avanzado?: boolean;
+  portal_access_enabled?: boolean;
 };
+
+export function isStudentPortalAccessEnabled(portal: StudentPortalRecord | null): boolean {
+  return portal?.portal_access_enabled !== false;
+}
+
+export async function assertStudentPortalAccess(
+  supabase: SupabaseClient,
+  ci: string
+): Promise<{ allowed: true } | { allowed: false; message: string }> {
+  const portal = await getStudentPortal(supabase, ci);
+  if (!isStudentPortalAccessEnabled(portal)) {
+    return {
+      allowed: false,
+      message: "Tu acceso al portal está suspendido. Contacta a dirección académica.",
+    };
+  }
+  return { allowed: true };
+}
 
 export type StudentReportItem = {
   reportId: string;

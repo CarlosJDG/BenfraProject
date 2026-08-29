@@ -128,7 +128,6 @@ export default function ProfesoresManager({ initialTeachers }: { initialTeachers
     <div className="space-y-6">
       <PageHeader
         title="Profesores"
-        description="Gestiona cuentas, revisa informes y envía retroalimentación a cada docente."
         action={
           <Button type="button" onClick={() => setShowForm(true)}>
             + Nuevo profesor

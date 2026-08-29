@@ -1,4 +1,4 @@
-export type PortalIntroId = "personal" | "estudiante";
+export type PortalIntroId = "director" | "profesor" | "estudiante";
 
 /** Video completo (archivo original) */
 export const INTRO_VIDEO_SRC = "/videos/intro-benfra.mp4";
@@ -10,10 +10,15 @@ export const PORTAL_INTROS: Record<
   PortalIntroId,
   { videoSrc: string; loginHref: string; label: string }
 > = {
-  personal: {
+  director: {
     videoSrc: INTRO_VIDEO_SRC,
-    loginHref: "/login",
-    label: "Personal académico",
+    loginHref: "/login/director",
+    label: "Dirección académica",
+  },
+  profesor: {
+    videoSrc: INTRO_VIDEO_SRC,
+    loginHref: "/login/profesor",
+    label: "Portal docente",
   },
   estudiante: {
     videoSrc: INTRO_VIDEO_SRC,
@@ -21,6 +26,9 @@ export const PORTAL_INTROS: Record<
     label: "Portal estudiante",
   },
 };
+
+/** @deprecated usar director | profesor | estudiante */
+export type LegacyPortalIntroId = "personal" | "estudiante";
 
 /** Duración del splash si el video no está disponible (segundos) */
 export const INTRO_FALLBACK_SECONDS = 4;

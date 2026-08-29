@@ -6,7 +6,9 @@ Si al crear alumnos ves error de **schema**, o WhatsApp/descargas no funcionan, 
 2. Abre el archivo `supabase/migrations/016_consolidated_pending.sql` en el editor de código y **copia todo el contenido** (Ctrl+A, Ctrl+C). No copies desde este markdown: una viñeta `-` al inicio no es SQL válido.
 3. Pega en el SQL Editor de Supabase y pulsa **Run**.
 4. Si usas el record **Conversacional**, ejecuta también `supabase/migrations/017_conversational.sql`.
-5. Espera el mensaje **Success** y recarga la app.
+5. Para **notas históricas / Avanzado / editar unidades**, ejecuta `supabase/migrations/018_historical_scores_avanzado.sql`.
+6. Para **bloquear acceso al portal del estudiante**, ejecuta `supabase/migrations/019_portal_access.sql`.
+7. Espera el mensaje **Success** y recarga la app.
 
 ## Qué agrega
 
@@ -17,6 +19,7 @@ Si al crear alumnos ves error de **schema**, o WhatsApp/descargas no funcionan, 
 | PDF compartido | `reports.share_token` |
 | Retroalimentación | `reports.director_feedback*` |
 | Portal estudiante | tabla `student_portal` |
+| Bloqueo portal | `student_portal.portal_access_enabled` (019) |
 | Escaneos PDF | columnas + bucket `report-scans` |
 | Clases conversacionales | `017_conversational.sql` |
 

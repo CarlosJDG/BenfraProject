@@ -6,7 +6,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { useConfirm } from "@/components/ConfirmProvider";
-import { programGroupLabel } from "@/lib/program-groups";
+import { PROGRAM_GROUPS, programGroupLabel, type ProgramGroupId } from "@/lib/program-groups";
 import { friendlyDbError } from "@/lib/db-errors";
 import { formatDocumentHint, formatPhoneHint, isValidDocumentId } from "@/lib/identity";
 import { BackLink, Button, Card } from "@/components/ui";
@@ -19,14 +19,24 @@ type Student = {
   phone_whatsapp?: string | null;
 };
 
+type Teacher = { id: string; full_name: string };
+type Level = { level_number: number; book_name: string };
+type CourseOption = { id: string; label: string };
+
 export default function GrupoDetalle({
   course,
   students: initialStudents,
   teacherName,
   bookName,
+  unitsRange,
+  teachers,
+  levels,
+  otherCourses,
+  portalAccessByCi,
 }: {
   course: {
     id: string;
+    teacher_id: string;
     level_number: number;
     schedule_time: string;
     program_group: string;
@@ -36,16 +46,38 @@ export default function GrupoDetalle({
   students: Student[];
   teacherName: string;
   bookName: string;
+  unitsRange: string;
+  teachers: Teacher[];
+  levels: Level[];
+  otherCourses: CourseOption[];
+  portalAccessByCi: Record<string, boolean>;
 }) {
   const router = useRouter();
   const supabase = createClient();
   const confirm = useConfirm();
   const [students, setStudents] = useState(initialStudents);
+  const [portalAccess, setPortalAccess] = useState(portalAccessByCi);
   const [ci, setCi] = useState("");
   const [phoneWhatsapp, setPhoneWhatsapp] = useState("");
   const [fullName, setFullName] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editCi, setEditCi] = useState("");
+  const [editName, setEditName] = useState("");
+  const [editPhone, setEditPhone] = useState("");
+  const [units, setUnits] = useState(unitsRange);
+  const [book, setBook] = useState(bookName);
+  const [savingLevel, setSavingLevel] = useState(false);
+  const [savingCourse, setSavingCourse] = useState(false);
+  const [moveTarget, setMoveTarget] = useState<Record<string, string>>({});
+
+  const [editTeacherId, setEditTeacherId] = useState(course.teacher_id);
+  const [editProgramGroup, setEditProgramGroup] = useState<ProgramGroupId>(
+    course.program_group as ProgramGroupId
+  );
+  const [editLevelNumber, setEditLevelNumber] = useState(course.level_number);
+  const [editSchedule, setEditSchedule] = useState(course.schedule_time);
 
   async function addStudent(e: React.FormEvent) {
     e.preventDefault();
@@ -95,6 +127,9 @@ export default function GrupoDetalle({
     }
 
     setStudents((prev) => [...prev, data]);
+    if (data.ci) {
+      setPortalAccess((prev) => ({ ...prev, [data.ci.toUpperCase()]: true }));
+    }
     setCi("");
     setPhoneWhatsapp("");
     setFullName("");
@@ -102,41 +137,213 @@ export default function GrupoDetalle({
     router.refresh();
   }
 
+  function startEdit(s: Student) {
+    setEditingId(s.id);
+    setEditCi(s.ci ?? "");
+    setEditName(s.full_name);
+    setEditPhone(s.phone_whatsapp ?? "");
+    setError(null);
+  }
+
+  async function saveEdit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!editingId) return;
+    setLoading(true);
+    setError(null);
+
+    if (!isValidDocumentId(editCi)) {
+      setError("Documento inválido.");
+      setLoading(false);
+      return;
+    }
+
+    const res = await fetch("/api/director/students", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        studentId: editingId,
+        ci: editCi.trim(),
+        fullName: editName.trim(),
+        phoneWhatsapp: editPhone.trim(),
+      }),
+    });
+    const result = await res.json();
+    if (!res.ok) {
+      setError(friendlyDbError(result.error ?? "No se pudo guardar."));
+      setLoading(false);
+      return;
+    }
+
+    setStudents((prev) =>
+      prev.map((s) => (s.id === editingId ? { ...s, ...result.student } : s))
+    );
+    setEditingId(null);
+    setLoading(false);
+    router.refresh();
+  }
+
+  async function togglePortalAccess(student: Student) {
+    if (!student.ci) {
+      setError("Registra un documento antes de gestionar el acceso al portal.");
+      return;
+    }
+    const key = student.ci.toUpperCase();
+    const currentlyEnabled = portalAccess[key] !== false;
+    const next = !currentlyEnabled;
+
+    const ok = await confirm({
+      title: next ? "Habilitar acceso al portal" : "Inhabilitar acceso al portal",
+      message: next
+        ? `¿Permitir que ${student.full_name} ingrese al portal del estudiante?`
+        : `¿Bloquear el acceso de ${student.full_name}? No podrá ver reportes ni descargar PDFs hasta que lo habilites.`,
+      confirmLabel: next ? "Habilitar" : "Inhabilitar",
+      variant: next ? "default" : "danger",
+    });
+    if (!ok) return;
+
+    const res = await fetch("/api/director/students", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ studentId: student.id, portalAccessEnabled: next }),
+    });
+    const result = await res.json();
+    if (!res.ok) {
+      setError(friendlyDbError(result.error ?? "No se pudo actualizar el acceso."));
+      return;
+    }
+    setPortalAccess((prev) => ({ ...prev, [key]: next }));
+  }
+
+  async function moveStudent(studentId: string) {
+    const targetCourseId = moveTarget[studentId];
+    if (!targetCourseId) {
+      setError("Selecciona el grupo destino.");
+      return;
+    }
+
+    const ok = await confirm({
+      title: "Mover estudiante",
+      message:
+        "El alumno conservará su documento y récord. Se asignará al final de la lista del nuevo grupo.",
+      confirmLabel: "Mover",
+    });
+    if (!ok) return;
+
+    setLoading(true);
+    const res = await fetch("/api/director/students/transfer", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ studentId, targetCourseId }),
+    });
+    const result = await res.json();
+    if (!res.ok) {
+      setError(friendlyDbError(result.error ?? "No se pudo mover."));
+      setLoading(false);
+      return;
+    }
+
+    setStudents((prev) => prev.filter((s) => s.id !== studentId));
+    setLoading(false);
+    router.refresh();
+  }
+
   async function removeStudent(id: string) {
     const ok = await confirm({
       title: "Eliminar estudiante",
-      message: "¿Eliminar este estudiante del grupo?",
+      message: "¿Eliminar este estudiante del grupo? La lista se renumerará desde 1.",
       confirmLabel: "Eliminar",
       variant: "danger",
     });
     if (!ok) return;
-    const { error: delError } = await supabase.from("students").delete().eq("id", id);
-    if (delError) {
-      setError(delError.message);
+
+    const res = await fetch("/api/director/students", {
+      method: "DELETE",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ studentId: id, courseId: course.id }),
+    });
+    const result = await res.json();
+    if (!res.ok) {
+      setError(friendlyDbError(result.error ?? "No se pudo eliminar."));
       return;
     }
-    setStudents((prev) => prev.filter((s) => s.id !== id));
+    setStudents(result.students ?? []);
+    setEditingId(null);
+    router.refresh();
+  }
+
+  async function saveLevelInfo(e: React.FormEvent) {
+    e.preventDefault();
+    setSavingLevel(true);
+    setError(null);
+
+    const { error: updError } = await supabase
+      .from("levels")
+      .update({
+        book_name: book.trim(),
+        units_range: units.trim(),
+      })
+      .eq("level_number", course.level_number);
+
+    if (updError) {
+      setError(
+        friendlyDbError(
+          updError.message +
+            " — Si falla, ejecuta la migración 018_historical_scores_avanzado.sql en Supabase."
+        )
+      );
+      setSavingLevel(false);
+      return;
+    }
+    setSavingLevel(false);
+    router.refresh();
+  }
+
+  async function saveCourseInfo(e: React.FormEvent) {
+    e.preventDefault();
+    setSavingCourse(true);
+    setError(null);
+
+    const res = await fetch(`/api/director/courses/${course.id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        teacherId: editTeacherId,
+        levelNumber: editLevelNumber,
+        scheduleTime: editSchedule,
+        programGroup: editProgramGroup,
+      }),
+    });
+    const result = await res.json();
+    if (!res.ok) {
+      setError(friendlyDbError(result.error ?? "No se pudo actualizar el grupo."));
+      setSavingCourse(false);
+      return;
+    }
+
+    setSavingCourse(false);
+    router.refresh();
   }
 
   async function toggleActive() {
     const newActive = !course.is_active;
     const ok = await confirm({
-      title: newActive ? "Reactivar grupo" : "Desactivar grupo",
+      title: newActive ? "Reactivar grupo" : "Archivar grupo",
       message: newActive
-        ? "¿Reactivar este grupo para el profesor?"
-        : "¿Desactivar este grupo? El profesor ya no lo verá (grupos rotativos).",
-      confirmLabel: newActive ? "Reactivar" : "Desactivar",
+        ? "¿Reactivar este grupo? Volverá a aparecer para el profesor asignado."
+        : "¿Archivar este grupo? El profesor ya no lo verá. Puedes reasignarlo a otro profesor y reactivarlo cuando quieras.",
+      confirmLabel: newActive ? "Reactivar" : "Archivar",
       variant: newActive ? "default" : "danger",
     });
     if (!ok) return;
 
-    const { error: updError } = await supabase
-      .from("courses")
-      .update({ is_active: newActive })
-      .eq("id", course.id);
-
-    if (updError) {
-      setError(updError.message);
+    const res = await fetch(`/api/director/courses/${course.id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ isActive: newActive }),
+    });
+    const result = await res.json();
+    if (!res.ok) {
+      setError(friendlyDbError(result.error ?? "No se pudo actualizar."));
       return;
     }
     router.refresh();
@@ -144,7 +351,7 @@ export default function GrupoDetalle({
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">
-      <BackLink href="/director/grupos" label="Gestión de grupos" />
+      <BackLink href="/director" label="Panel" />
 
       <Card>
         <div className="flex flex-wrap items-start justify-between gap-3">
@@ -155,7 +362,7 @@ export default function GrupoDetalle({
             <h2 className="mt-1 text-xl font-bold text-[var(--primary-dark)]">
               Nivel {String(course.level_number).padStart(2, "0")}
             </h2>
-            <p className="text-sm font-medium text-slate-600">{bookName}</p>
+            <p className="text-sm font-medium text-slate-600">{book}</p>
             <p className="mt-2 text-sm text-slate-600">🕐 {course.schedule_time}</p>
             <p className="text-sm text-slate-600">👤 Profesor: {teacherName}</p>
             <p className="text-sm text-slate-500">Periodo: {course.academic_period}</p>
@@ -167,7 +374,7 @@ export default function GrupoDetalle({
                 : "bg-gray-100 text-gray-600"
             }`}
           >
-            {course.is_active ? "Activo" : "Inactivo"}
+            {course.is_active ? "Activo" : "Archivado"}
           </span>
         </div>
         <div className="mt-4 flex flex-wrap gap-2">
@@ -180,9 +387,110 @@ export default function GrupoDetalle({
             variant={course.is_active ? "secondary" : "primary"}
             onClick={toggleActive}
           >
-            {course.is_active ? "Desactivar grupo (rotación)" : "Reactivar grupo"}
+            {course.is_active ? "Archivar grupo" : "Reactivar grupo"}
           </Button>
         </div>
+      </Card>
+
+      <Card>
+        <h3 className="mb-1 font-semibold text-[var(--primary-dark)]">
+          Editar grupo (nivel, horario, profesor)
+        </h3>
+        <p className="mb-4 text-sm text-slate-500">
+          Para rotación de profesores, selecciona el nuevo docente y guarda. El grupo queda activo
+          para el profesor elegido.
+        </p>
+        <form onSubmit={saveCourseInfo} className="grid gap-3 sm:grid-cols-2">
+          <label className="block text-sm sm:col-span-2">
+            Profesor asignado
+            <select
+              required
+              value={editTeacherId}
+              onChange={(e) => setEditTeacherId(e.target.value)}
+              className="input-field mt-1 text-sm"
+            >
+              {teachers.map((t) => (
+                <option key={t.id} value={t.id}>
+                  {t.full_name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="block text-sm">
+            Programa
+            <select
+              value={editProgramGroup}
+              onChange={(e) => setEditProgramGroup(e.target.value as ProgramGroupId)}
+              className="input-field mt-1 text-sm"
+            >
+              {PROGRAM_GROUPS.map((g) => (
+                <option key={g.id} value={g.id}>
+                  {g.label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="block text-sm">
+            Nivel
+            <select
+              value={editLevelNumber}
+              onChange={(e) => setEditLevelNumber(Number(e.target.value))}
+              className="input-field mt-1 text-sm"
+            >
+              {levels.map((l) => (
+                <option key={l.level_number} value={l.level_number}>
+                  Nivel {String(l.level_number).padStart(2, "0")} — {l.book_name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="block text-sm sm:col-span-2">
+            Horario
+            <input
+              required
+              value={editSchedule}
+              onChange={(e) => setEditSchedule(e.target.value)}
+              className="input-field mt-1 text-sm"
+            />
+          </label>
+          <Button type="submit" disabled={savingCourse} className="sm:col-span-2">
+            {savingCourse ? "Guardando…" : "Guardar cambios del grupo"}
+          </Button>
+        </form>
+      </Card>
+
+      <Card>
+        <h3 className="mb-1 font-semibold text-[var(--primary-dark)]">
+          Libro y unidades de estudio
+        </h3>
+        <p className="mb-4 text-sm text-slate-500">
+          Edita el libro y las unidades de este nivel (ejemplo: 1-2-3-4). Se aplica al plan de
+          estudio del nivel {String(course.level_number).padStart(2, "0")}.
+        </p>
+        <form onSubmit={saveLevelInfo} className="grid gap-3 sm:grid-cols-2">
+          <label className="block text-sm sm:col-span-2">
+            Libro
+            <input
+              required
+              value={book}
+              onChange={(e) => setBook(e.target.value)}
+              className="input-field mt-1 text-sm"
+            />
+          </label>
+          <label className="block text-sm sm:col-span-2">
+            Unidades de estudio
+            <input
+              required
+              value={units}
+              onChange={(e) => setUnits(e.target.value)}
+              placeholder="1-2-3-4"
+              className="input-field mt-1 text-sm"
+            />
+          </label>
+          <Button type="submit" disabled={savingLevel} className="sm:col-span-2">
+            {savingLevel ? "Guardando…" : "Guardar libro y unidades"}
+          </Button>
+        </form>
       </Card>
 
       <Card>
@@ -190,9 +498,8 @@ export default function GrupoDetalle({
           Base de alumnos ({students.length})
         </h3>
         <p className="mb-4 text-sm text-slate-500">
-          Registra aquí la lista del grupo. Documento y teléfono aceptan formatos de cualquier país
-          (cédula, pasaporte, +código de país). El profesor no edita alumnos: al crear el informe,
-          estos nombres se cargan automáticamente.
+          Agrega, edita, mueve de grupo o inhabilita el acceso al portal si el alumno no está
+          solvente. Al eliminar, la columna Nº se renumerará desde 1.
         </p>
 
         {students.length > 0 && (
@@ -204,27 +511,137 @@ export default function GrupoDetalle({
                   <th className="px-3 py-2">Documento</th>
                   <th className="px-3 py-2">Teléfono / WhatsApp</th>
                   <th className="px-3 py-2">Nombre</th>
+                  <th className="px-3 py-2">Portal</th>
                   <th className="px-3 py-2"></th>
                 </tr>
               </thead>
               <tbody>
-                {students.map((s) => (
-                  <tr key={s.id} className="border-t border-slate-100">
-                    <td className="px-3 py-2">{s.row_number}</td>
-                    <td className="px-3 py-2">{s.ci ?? "—"}</td>
-                    <td className="px-3 py-2">{s.phone_whatsapp ?? "—"}</td>
-                    <td className="px-3 py-2">{s.full_name}</td>
-                    <td className="px-3 py-2 text-right">
-                      <button
-                        type="button"
-                        onClick={() => removeStudent(s.id)}
-                        className="text-xs text-red-600 hover:underline"
-                      >
-                        Eliminar
-                      </button>
-                    </td>
-                  </tr>
-                ))}
+                {students.map((s) =>
+                  editingId === s.id ? (
+                    <tr key={s.id} className="border-t border-slate-100 bg-amber-50/50">
+                      <td className="px-3 py-2">{s.row_number}</td>
+                      <td className="px-3 py-2" colSpan={4}>
+                        <form onSubmit={saveEdit} className="grid gap-2 sm:grid-cols-3">
+                          <input
+                            required
+                            value={editCi}
+                            onChange={(e) => setEditCi(e.target.value.toUpperCase())}
+                            className="input-field text-sm"
+                            title={formatDocumentHint()}
+                          />
+                          <input
+                            type="tel"
+                            value={editPhone}
+                            onChange={(e) => setEditPhone(e.target.value)}
+                            className="input-field text-sm"
+                            title={formatPhoneHint()}
+                          />
+                          <input
+                            required
+                            value={editName}
+                            onChange={(e) => setEditName(e.target.value)}
+                            className="input-field text-sm"
+                          />
+                          <div className="flex gap-2 sm:col-span-3">
+                            <Button type="submit" disabled={loading}>
+                              Guardar
+                            </Button>
+                            <Button
+                              type="button"
+                              variant="secondary"
+                              onClick={() => setEditingId(null)}
+                            >
+                              Cancelar
+                            </Button>
+                          </div>
+                        </form>
+                      </td>
+                      <td />
+                    </tr>
+                  ) : (
+                    <tr key={s.id} className="border-t border-slate-100">
+                      <td className="px-3 py-2">{s.row_number}</td>
+                      <td className="px-3 py-2">{s.ci ?? "—"}</td>
+                      <td className="px-3 py-2">{s.phone_whatsapp ?? "—"}</td>
+                      <td className="px-3 py-2">{s.full_name}</td>
+                      <td className="px-3 py-2">
+                        {s.ci ? (
+                          <span
+                            className={`rounded-full px-2 py-0.5 text-xs font-semibold ${
+                              portalAccess[s.ci.toUpperCase()] !== false
+                                ? "bg-green-100 text-green-800"
+                                : "bg-red-100 text-red-800"
+                            }`}
+                          >
+                            {portalAccess[s.ci.toUpperCase()] !== false
+                              ? "Habilitado"
+                              : "Bloqueado"}
+                          </span>
+                        ) : (
+                          "—"
+                        )}
+                      </td>
+                      <td className="px-3 py-2 text-right">
+                        <div className="flex flex-col items-end gap-2">
+                          <div className="whitespace-nowrap">
+                            <button
+                              type="button"
+                              onClick={() => startEdit(s)}
+                              className="mr-2 text-xs font-semibold text-[var(--primary)] hover:underline"
+                            >
+                              Editar
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => togglePortalAccess(s)}
+                              className="mr-2 text-xs font-semibold text-amber-700 hover:underline"
+                            >
+                              {portalAccess[s.ci?.toUpperCase() ?? ""] !== false
+                                ? "Bloquear portal"
+                                : "Habilitar portal"}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => removeStudent(s.id)}
+                              className="text-xs text-red-600 hover:underline"
+                            >
+                              Eliminar
+                            </button>
+                          </div>
+                          {otherCourses.length > 0 ? (
+                            <div className="flex items-center gap-1">
+                              <select
+                                value={moveTarget[s.id] ?? ""}
+                                onChange={(e) =>
+                                  setMoveTarget((prev) => ({
+                                    ...prev,
+                                    [s.id]: e.target.value,
+                                  }))
+                                }
+                                className="max-w-[140px] rounded border border-slate-300 px-1 py-0.5 text-xs"
+                              >
+                                <option value="">Mover a…</option>
+                                {otherCourses.map((c) => (
+                                  <option key={c.id} value={c.id}>
+                                    {c.label}
+                                  </option>
+                                ))}
+                              </select>
+                              <button
+                                type="button"
+                                disabled={!moveTarget[s.id] || loading}
+                                onClick={() => moveStudent(s.id)}
+                                className="text-xs font-semibold text-[var(--primary)] hover:underline disabled:opacity-50"
+                              >
+                                Mover
+                              </button>
+                            </div>
+                          ) : null}
+                        </div>
+                      </td>
+                    </tr>
+                  )
+                )}
               </tbody>
             </table>
           </div>
@@ -261,6 +678,22 @@ export default function GrupoDetalle({
           </Button>
         </form>
         {error && <p className="mt-2 text-sm text-red-600">{error}</p>}
+      </Card>
+
+      <Card>
+        <h3 className="mb-1 font-semibold text-[var(--primary-dark)]">
+          Récord académico (notas anteriores)
+        </h3>
+        <p className="mb-3 text-sm text-slate-500">
+          Para cargar notas de niveles previos de un alumno (construir su certificación), abre su
+          ficha por documento.
+        </p>
+        <Link
+          href="/director/record"
+          className="inline-flex rounded-xl bg-[var(--primary)] px-4 py-2.5 text-sm font-semibold text-white"
+        >
+          Ir a cargar récord académico
+        </Link>
       </Card>
     </div>
   );

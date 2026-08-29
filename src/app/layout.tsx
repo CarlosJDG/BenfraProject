@@ -13,9 +13,14 @@ const dancingScript = Dancing_Script({
 });
 
 export const metadata: Metadata = {
-  title: "Benfra — Centro Educativo Benjamin Franklin",
+  title: "BenfraEnglish — Centro Educativo Benjamin Franklin",
   description: "Dashboard académico de inglés para profesores y dirección",
   manifest: "/manifest.json",
+  applicationName: "BenfraEnglish",
+  appleWebApp: {
+    capable: true,
+    title: "BenfraEnglish",
+  },
 };
 
 export default function RootLayout({

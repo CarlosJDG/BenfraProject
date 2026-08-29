@@ -44,8 +44,6 @@ export function StudentWhatsAppSummaryPanel({
       levelNumber,
       scheduleTime,
       bookName,
-      levelScorePercent: row.levelScorePercent,
-      resultStatus: row.resultStatus,
       portalUrl,
     });
     window.open(buildWhatsAppUrl(row.phoneWhatsapp, message), "_blank", "noopener,noreferrer");
@@ -78,8 +76,8 @@ export function StudentWhatsAppSummaryPanel({
         Resultados a estudiantes (WhatsApp)
       </h3>
       <p className="mt-1 text-sm text-slate-600">
-        Envía a cada alumno su resultado (aprobado, en riesgo o reprobado). Registra el WhatsApp en{" "}
-        <strong>Grupos y alumnos</strong>.
+        Invita a cada alumno a ingresar al portal (no incluye la nota en el mensaje). Registra el
+        WhatsApp en <strong>Grupos y alumnos</strong>.
       </p>
 
       {!reportSubmitted ? (

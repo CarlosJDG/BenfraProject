@@ -9,7 +9,7 @@ export default async function ProfesorLayout({ children }: { children: React.Rea
     data: { user },
   } = await supabase.auth.getUser();
 
-  if (!user) redirect("/login");
+  if (!user) redirect("/login/profesor");
 
   const { data: profile } = await supabase
     .from("profiles")
@@ -18,7 +18,7 @@ export default async function ProfesorLayout({ children }: { children: React.Rea
     .single();
 
   if (profile?.role === "director") redirect("/director");
-  if (profile?.is_active === false) redirect("/login");
+  if (profile?.is_active === false) redirect("/login/profesor");
 
   return (
     <AppShell role="teacher" userName={profile?.full_name ?? "Profesor"} navItems={profesorNav}>

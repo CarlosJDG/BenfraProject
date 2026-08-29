@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getStudentSession } from "@/lib/student-session";
-import { getStudentPortal } from "@/lib/student-portal";
+import { assertStudentPortalAccess, getStudentPortal } from "@/lib/student-portal";
 import { getStudentCourseInfo } from "@/lib/student-academic";
 import {
   constanciaPdfFilename,
@@ -17,6 +17,10 @@ export async function GET() {
 
   try {
     const supabase = createAdminClient();
+    const access = await assertStudentPortalAccess(supabase, session.ci);
+    if (!access.allowed) {
+      return NextResponse.json({ error: access.message }, { status: 403 });
+    }
     const portal = await getStudentPortal(supabase, session.ci);
     if (!portal) {
       return NextResponse.json({ error: "Portal no encontrado" }, { status: 404 });
