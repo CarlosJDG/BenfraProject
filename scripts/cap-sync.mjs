@@ -23,15 +23,15 @@ function loadEnvFile(path) {
 
 loadEnvFile(envPath);
 
-const appUrl = process.env.CAPACITOR_SERVER_URL || process.env.NEXT_PUBLIC_APP_URL;
-if (appUrl && !appUrl.includes("localhost")) {
-  process.env.CAPACITOR_SERVER_URL = appUrl.replace(/\/$/, "");
-  console.log(`CAPACITOR_SERVER_URL=${process.env.CAPACITOR_SERVER_URL}`);
-} else if (!process.env.CAPACITOR_SERVER_URL) {
-  console.warn(
-    "Aviso: define CAPACITOR_SERVER_URL o NEXT_PUBLIC_APP_URL (producción) en .env.local antes del APK."
-  );
-}
+const PRODUCTION_DEFAULT = "https://benfraenglish.vercel.app";
+const fromEnv =
+  process.env.CAPACITOR_SERVER_URL ||
+  (process.env.NEXT_PUBLIC_APP_URL?.includes("localhost")
+    ? null
+    : process.env.NEXT_PUBLIC_APP_URL);
+
+process.env.CAPACITOR_SERVER_URL = (fromEnv || PRODUCTION_DEFAULT).replace(/\/$/, "");
+console.log(`CAPACITOR_SERVER_URL=${process.env.CAPACITOR_SERVER_URL}`);
 
 const result = spawnSync("npx", ["cap", "sync", "android"], {
   cwd: root,

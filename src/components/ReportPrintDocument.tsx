@@ -48,6 +48,9 @@ export function ReportPrintDocument({
 }) {
   const groupLabel = programGroupLabel(report.program_group);
   const emptyCell = blankTemplate ? "" : "—";
+  const orderedStudents = [...students].sort(
+    (a, b) => a.row_number - b.row_number || a.full_name.localeCompare(b.full_name)
+  );
 
   return (
     <article className="report-print-doc">
@@ -127,7 +130,7 @@ export function ReportPrintDocument({
             </tr>
           </thead>
           <tbody>
-            {students.map((student) => {
+            {orderedStudents.map((student, index) => {
               const entry = entries[student.id];
               const oralTotal = entry
                 ? sumOralTest(entry.class_perf_1, entry.class_perf_2, entry.class_perf_3)
@@ -135,7 +138,7 @@ export function ReportPrintDocument({
 
               return (
                 <tr key={student.id}>
-                  <td className="text-center">{student.row_number}</td>
+                  <td className="text-center">{index + 1}</td>
                   <td>{student.ci ?? "—"}</td>
                   <td className="name-cell">{student.full_name}</td>
                   {ATTENDANCE_FIELDS.map((field) => (

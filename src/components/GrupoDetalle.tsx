@@ -126,7 +126,11 @@ export default function GrupoDetalle({
       setError(result.warning);
     }
 
-    setStudents((prev) => [...prev, data]);
+    if (Array.isArray(result.students)) {
+      setStudents(result.students);
+    } else if (data) {
+      setStudents((prev) => [...prev, data]);
+    }
     if (data.ci) {
       setPortalAccess((prev) => ({ ...prev, [data.ci.toUpperCase()]: true }));
     }

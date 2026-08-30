@@ -6,7 +6,6 @@ import { TAGLINE } from "@/lib/program-groups";
 import { programGroupLabel } from "@/lib/program-groups";
 import { pdfResponse } from "@/lib/generate-report-pdf";
 
-const PRIMARY: [number, number, number] = [30, 58, 95];
 const ACCENT: [number, number, number] = [200, 16, 46];
 const SLATE: [number, number, number] = [51, 65, 85];
 
@@ -37,56 +36,59 @@ function loadLogoDataUrl(): string | null {
   }
 }
 
-/**
- * Plantilla real LEVEL REPORT.pdf (informe individual del estudiante).
- * Landscape — ORAL / WRITTEN / LEVEL SCORE %.
- */
+/** Plantilla LEVEL REPORT.pdf — mismo diseño que la vista previa del portal estudiante. */
 export function generateStudentResultPdf(data: StudentResultPdfData): Buffer {
-  const doc = new jsPDF({ orientation: "landscape", unit: "mm", format: "a4" });
+  const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
   const pageWidth = doc.internal.pageSize.getWidth();
-  const pageHeight = doc.internal.pageSize.getHeight();
-  const margin = 16;
-  let y = 14;
+  const margin = 18;
+  let y = 16;
 
-  // Título en recuadro
-  doc.setDrawColor(80, 80, 80);
-  doc.setLineWidth(0.6);
   const title = "LEVEL REPORT";
   doc.setFont("helvetica", "bold");
-  doc.setFontSize(18);
+  doc.setFontSize(16);
   doc.setTextColor(40, 40, 40);
-  const titleW = doc.getTextWidth(title) + 10;
+  const titleW = doc.getTextWidth(title) + 12;
   const titleX = (pageWidth - titleW) / 2;
-  doc.rect(titleX, y, titleW, 12);
-  doc.text(title, pageWidth / 2, y + 8.5, { align: "center" });
+  doc.setDrawColor(80, 80, 80);
+  doc.setLineWidth(0.5);
+  doc.rect(titleX, y - 6, titleW, 11);
+  doc.text(title, pageWidth / 2, y, { align: "center" });
 
   const logo = loadLogoDataUrl();
   if (logo) {
-    doc.addImage(logo, "JPEG", pageWidth - margin - 28, 10, 26, 26);
+    doc.addImage(logo, "JPEG", pageWidth - margin - 24, 10, 22, 22);
   }
 
-  y = 32;
-
-  doc.setFontSize(11);
+  y += 14;
+  doc.setFontSize(10);
   doc.setFont("helvetica", "bold");
-  doc.setTextColor(20, 20, 20);
   doc.text("STUDENT'S NAME:", margin, y);
   doc.setFont("helvetica", "normal");
-  doc.text(data.studentName.toUpperCase(), margin + 42, y);
+  doc.text(data.studentName.toUpperCase(), margin + 38, y);
   y += 8;
 
   doc.setFont("helvetica", "bold");
   doc.text("LEVEL:", margin, y);
-  doc.setFont("helvetica", "normal");
+  y += 6;
   const program = programGroupLabel(data.programGroup).toUpperCase();
-  doc.text(program, pageWidth / 2, y + 8, { align: "center" });
-  y += 18;
+  doc.setFont("helvetica", "normal");
+  doc.text(program, pageWidth / 2, y, { align: "center" });
+  y += 5;
+  doc.setFontSize(9);
+  doc.setTextColor(100, 100, 100);
+  doc.text(
+    `Nivel ${String(data.levelNumber).padStart(2, "0")} · ${data.bookName}`,
+    pageWidth / 2,
+    y,
+    { align: "center" }
+  );
+  y += 10;
 
+  doc.setTextColor(20, 20, 20);
   const classScore = data.classPerformanceScore?.toString() ?? "";
   const oralScore = data.finalOralGrade?.toString() ?? "";
   const writtenScore = data.finalWrittenGrade?.toString() ?? "";
-  const levelPct =
-    data.levelScorePercent != null ? `${data.levelScorePercent}%` : "%";
+  const levelPct = data.levelScorePercent != null ? `${data.levelScorePercent}%` : "%";
 
   autoTable(doc, {
     startY: y,
@@ -104,26 +106,26 @@ export function generateStudentResultPdf(data: StudentResultPdfData): Buffer {
     body: [[classScore, oralScore, writtenScore]],
     theme: "grid",
     headStyles: {
-      fillColor: [20, 20, 20],
+      fillColor: [15, 23, 42],
       textColor: [255, 255, 255],
       fontStyle: "bold",
-      fontSize: 9,
+      fontSize: 8,
       valign: "middle",
     },
-    bodyStyles: { fontSize: 14, halign: "center", minCellHeight: 16, textColor: SLATE },
-    styles: { cellPadding: 3 },
-    margin: { left: margin + 20, right: margin + 20 },
+    bodyStyles: { fontSize: 13, halign: "center", minCellHeight: 14, textColor: SLATE },
+    styles: { cellPadding: 3, lineColor: [148, 163, 184], lineWidth: 0.2 },
+    margin: { left: margin, right: margin },
     didParseCell(hook) {
       if (hook.section === "head" && hook.row.index === 1) {
-        hook.cell.styles.fillColor = [220, 220, 220];
-        hook.cell.styles.textColor = [20, 20, 20];
-        hook.cell.styles.fontSize = 8;
-        hook.cell.styles.halign = "center";
+        hook.cell.styles.fillColor = [226, 232, 240];
+        hook.cell.styles.textColor = [30, 41, 59];
+        hook.cell.styles.fontSize = 7.5;
       }
     },
   });
 
-  y = ((doc as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable?.finalY ?? y) + 0;
+  y =
+    (doc as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable?.finalY ?? y;
 
   autoTable(doc, {
     startY: y,
@@ -131,29 +133,31 @@ export function generateStudentResultPdf(data: StudentResultPdfData): Buffer {
       [
         {
           content: `LEVEL SCORE: ${levelPct}`,
-          styles: { halign: "center", fontStyle: "bold", fontSize: 12 },
+          styles: { halign: "center", fontStyle: "bold", fontSize: 11, textColor: ACCENT },
         },
       ],
     ],
     theme: "grid",
-    styles: { fillColor: [230, 230, 230], textColor: [20, 20, 20], cellPadding: 5 },
-    margin: { left: margin + 20, right: margin + 20 },
+    styles: { fillColor: [226, 232, 240], cellPadding: 4 },
+    margin: { left: margin, right: margin },
   });
 
-  y = ((doc as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable?.finalY ?? y) + 10;
+  y =
+    (doc as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable?.finalY ?? y + 12;
 
   doc.setFont("helvetica", "normal");
-  doc.setFontSize(8.5);
+  doc.setFontSize(8);
   doc.setTextColor(...SLATE);
   const note =
     "El índice porcentual expresado por el desempeño del participante está calculado en base a 100% siendo esta la ponderación más alta y 70% el mínimo aprobatorio para este nivel.";
-  const noteLines = doc.splitTextToSize(note, pageWidth - margin * 2 - 40);
-  doc.text(noteLines, pageWidth / 2, y, { align: "center" });
+  doc.text(doc.splitTextToSize(note, pageWidth - margin * 2), pageWidth / 2, y + 6, {
+    align: "center",
+  });
 
   doc.setTextColor(...ACCENT);
   doc.setFont("helvetica", "italic");
-  doc.setFontSize(11);
-  doc.text(TAGLINE, pageWidth / 2, pageHeight - 12, { align: "center" });
+  doc.setFontSize(10);
+  doc.text(TAGLINE, pageWidth / 2, doc.internal.pageSize.getHeight() - 14, { align: "center" });
 
   return Buffer.from(doc.output("arraybuffer"));
 }

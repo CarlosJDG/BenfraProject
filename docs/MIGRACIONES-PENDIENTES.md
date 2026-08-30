@@ -8,7 +8,8 @@ Si al crear alumnos ves error de **schema**, o WhatsApp/descargas no funcionan, 
 4. Si usas el record **Conversacional**, ejecuta también `supabase/migrations/017_conversational.sql`.
 5. Para **notas históricas / Avanzado / editar unidades**, ejecuta `supabase/migrations/018_historical_scores_avanzado.sql`.
 6. Para **bloquear acceso al portal del estudiante**, ejecuta `supabase/migrations/019_portal_access.sql`.
-7. Espera el mensaje **Success** y recarga la app.
+7. Para **correcciones Julio** (fórmula LEVEL %, renumerar alumnos, borrar borradores profesor), ejecuta `supabase/migrations/020_julio_correcciones.sql`.
+8. Espera el mensaje **Success** y recarga la app.
 
 ## Qué agrega
 

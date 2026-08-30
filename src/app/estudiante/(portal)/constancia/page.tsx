@@ -2,9 +2,11 @@ import { redirect } from "next/navigation";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getStudentSession } from "@/lib/student-session";
 import { getStudentPortal } from "@/lib/student-portal";
+import { getStudentCourseInfo } from "@/lib/student-academic";
+import { ConstanciaPreview } from "@/components/estudiante/ConstanciaPreview";
+import { StudentConstanciaPdfButton } from "@/components/estudiante/StudentRecordPdfButton";
 import { ModalInfoBox } from "@/components/ModalActionButton";
 import { PanelSection } from "@/components/ProfilePanel";
-import { StudentConstanciaPdfButton } from "@/components/estudiante/StudentRecordPdfButton";
 
 export default async function EstudianteConstanciaPage() {
   const session = await getStudentSession();
@@ -26,6 +28,7 @@ export default async function EstudianteConstanciaPage() {
   }
 
   const firstName = portal.full_name.split(/\s+/)[0] ?? portal.full_name;
+  const course = await getStudentCourseInfo(supabase, session.ci);
 
   return (
     <div className="space-y-5">
@@ -34,10 +37,14 @@ export default async function EstudianteConstanciaPage() {
         <p className="mt-1 text-sm text-slate-600">Hola, {firstName}</p>
       </header>
 
-      <PanelSection id="constancia" title="Constancia oficial" accent="gold">
-        <ModalInfoBox>
-          Certificado de inscripción a nombre de <strong>{portal.full_name}</strong> (Doc. {session.ci}).
-        </ModalInfoBox>
+      <PanelSection id="constancia" title="Vista previa" accent="gold">
+        <ConstanciaPreview
+          studentName={portal.full_name}
+          documentId={session.ci}
+          programGroup={course?.programGroup ?? "english_for_teens_and_adults"}
+          levelNumber={course?.levelNumber ?? 1}
+          scheduleTime={course?.scheduleTime ?? "—"}
+        />
         <div className="mt-4 flex justify-end border-t border-slate-100 pt-4">
           <StudentConstanciaPdfButton label="Descargar constancia PDF" />
         </div>

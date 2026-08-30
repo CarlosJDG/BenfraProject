@@ -120,7 +120,9 @@ export function generateReportPdf(
 
   const headRow2 = [...attendanceHeaders, "1", "2", "3"];
 
-  const body = data.students.map((student) => {
+  const body = [...data.students]
+    .sort((a, b) => a.row_number - b.row_number || a.full_name.localeCompare(b.full_name))
+    .map((student, index) => {
     const entry = data.entries[student.id];
     const oralTotal = entry
       ? sumOralTest(entry.class_perf_1, entry.class_perf_2, entry.class_perf_3)
@@ -128,7 +130,7 @@ export function generateReportPdf(
     const empty = blankTemplate ? "" : "—";
 
     return [
-      String(student.row_number),
+      String(index + 1),
       student.ci ?? empty,
       student.full_name,
       ...ATTENDANCE_FIELDS.map((field) =>

@@ -16,7 +16,10 @@ export function sumOralTest(
   return (part1 ?? 0) + (part2 ?? 0) + (part3 ?? 0);
 }
 
-/** LEVEL % = promedio de CLASS, ORAL y WRITTEN (cada uno en escala 0–100%) */
+/**
+ * LEVEL % = (CLASS + ORAL + WRITTEN) / 2
+ * Ejemplo Julio: 90 + 10 + 90 = 190 → 190 / 2 = 95%
+ */
 export function calculateLevelScorePercent(
   classScore: number | null,
   oralScore: number | null,
@@ -24,11 +27,8 @@ export function calculateLevelScorePercent(
 ): number | null {
   if (classScore == null || oralScore == null || writtenScore == null) return null;
 
-  const classPct = (classScore / SCORE_LIMITS.classScore) * 100;
-  const oralPct = (oralScore / SCORE_LIMITS.oralTotal) * 100;
-  const writtenPct = (writtenScore / SCORE_LIMITS.written) * 100;
-
-  return Math.round(((classPct + oralPct + writtenPct) / 3) * 100) / 100;
+  const total = classScore + oralScore + writtenScore;
+  return Math.round((total / 2) * 100) / 100;
 }
 
 export function calculateResultStatus(

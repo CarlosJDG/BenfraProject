@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { PDF_LINKS } from "@/lib/pdf-links";
 import { programGroupLabel } from "@/lib/program-groups";
+import { DeleteDraftReportButton } from "@/components/DeleteDraftReportButton";
 import { Modal } from "@/components/Modal";
 import { ModalActionButton, ModalActionGrid, ModalInfoBox } from "@/components/ModalActionButton";
 import { PanelSection } from "@/components/ProfilePanel";
@@ -288,7 +289,12 @@ export function ProfesorInformesTable({ reports }: { reports: Report[] }) {
                 href={PDF_LINKS.report(reportModal.id)}
                 external
               />
-            ) : null}
+            ) : (
+              <DeleteDraftReportButton
+                reportId={reportModal.id}
+                onDeleted={() => setReportModal(null)}
+              />
+            )}
             {reportModal.director_feedback_sent_at ? (
               <ModalInfoBox tone="success">
                 Dirección académica envió retroalimentación sobre este informe.

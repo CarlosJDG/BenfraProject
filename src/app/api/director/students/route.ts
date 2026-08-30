@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { friendlyDbError } from "@/lib/db-errors";
 import { isValidDocumentId, normalizeDocumentId } from "@/lib/identity";
+import { renumberCourseStudents } from "@/lib/student-row-numbers";
 import { createClient } from "@/lib/supabase/server";
 
 export async function POST(request: Request) {
@@ -131,7 +132,17 @@ export async function POST(request: Request) {
     { onConflict: "ci_normalized" }
   );
 
-  return NextResponse.json({ student: data });
+  await renumberCourseStudents(supabase, courseId);
+
+  const { data: students } = await supabase
+    .from("students")
+    .select("*")
+    .eq("course_id", courseId)
+    .order("row_number", { ascending: true });
+
+  const student = students?.find((s) => s.id === data.id) ?? data;
+
+  return NextResponse.json({ student, students: students ?? [] });
 }
 
 export async function PATCH(request: Request) {
@@ -289,27 +300,7 @@ export async function DELETE(request: Request) {
     );
   }
 
-  const { data: remaining } = await supabase
-    .from("students")
-    .select("id, row_number")
-    .eq("course_id", courseId)
-    .order("row_number", { ascending: true });
-
-  // Renumera en dos pasos para respetar unique (course_id, row_number)
-  if (remaining?.length) {
-    for (let i = 0; i < remaining.length; i++) {
-      await supabase
-        .from("students")
-        .update({ row_number: 1000 + i })
-        .eq("id", remaining[i].id);
-    }
-    for (let i = 0; i < remaining.length; i++) {
-      await supabase
-        .from("students")
-        .update({ row_number: i + 1 })
-        .eq("id", remaining[i].id);
-    }
-  }
+  await renumberCourseStudents(supabase, courseId);
 
   const { data: students } = await supabase
     .from("students")

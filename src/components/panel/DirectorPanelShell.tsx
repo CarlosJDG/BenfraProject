@@ -4,6 +4,7 @@ import { useState } from "react";
 import { programGroupLabel } from "@/lib/program-groups";
 import { PDF_LINKS } from "@/lib/pdf-links";
 import { resultColor } from "@/lib/types";
+import { DeleteDraftReportButton } from "@/components/DeleteDraftReportButton";
 import { Modal } from "@/components/Modal";
 import { ModalActionButton, ModalActionGrid, ModalInfoBox } from "@/components/ModalActionButton";
 import { PanelSection } from "@/components/ProfilePanel";
@@ -270,7 +271,13 @@ export function DirectorPanelShell({
                 )}
               </>
             ) : (
-              <ModalInfoBox tone="warning">Este informe aún está en borrador.</ModalInfoBox>
+              <>
+                <ModalInfoBox tone="warning">Este informe aún está en borrador.</ModalInfoBox>
+                <DeleteDraftReportButton
+                  reportId={reportModal.id}
+                  onDeleted={() => setReportModal(null)}
+                />
+              </>
             )}
           </ModalActionGrid>
         ) : null}

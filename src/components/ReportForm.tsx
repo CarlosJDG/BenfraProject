@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import {
@@ -116,6 +116,11 @@ export default function ReportForm({
 
   const readOnly = !directorMode && report?.status === "submitted";
   const documentsVisible = showDocumentsPanel ?? !directorMode;
+
+  const sortedStudents = useMemo(
+    () => [...students].sort((a, b) => a.row_number - b.row_number || a.full_name.localeCompare(b.full_name)),
+    [students]
+  );
 
   useEffect(() => {
     async function load() {
@@ -654,13 +659,14 @@ export default function ReportForm({
               </tr>
             </thead>
             <tbody>
-              {students.map((student) => {
+              {sortedStudents.map((student, index) => {
                 const entry =
                   entries[student.id] ??
                   emptyEntry(report!.id, student.id);
+                const displayNumber = index + 1;
                 return (
                   <tr key={student.id} className="border-t border-slate-100">
-                    <td className="px-1 py-1 text-center">{student.row_number}</td>
+                    <td className="px-1 py-1 text-center">{displayNumber}</td>
                     <td className="px-1 py-1">{student.ci ?? "—"}</td>
                     <td className="px-2 py-1 font-medium">{student.full_name}</td>
                     {ATTENDANCE_FIELDS.map((field) => (

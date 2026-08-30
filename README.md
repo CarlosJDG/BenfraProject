@@ -67,7 +67,7 @@ Basado en los PDFs de refereencia (`docs/reference/`):
 
 - Asistencia clases 01–12
 - Desempeño en clase (10 pts) + Oral (90 pts) + Escrito (100 pts)
-- **Level Score %** = 10% desempeño + 45% oral + 45% escrito
+- **Level Score %** = (CLASS + ORAL + WRITTEN) ÷ 2 — ej. 90+10+90 = 190 ÷ 2 = 95%
 - Estado: Aprobado / En riesgo / Reprobado (según umbral del nivel)
 
 ## Despliegue en Vercel

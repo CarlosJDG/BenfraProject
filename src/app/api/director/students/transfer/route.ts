@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { friendlyDbError } from "@/lib/db-errors";
 import { normalizeDocumentId } from "@/lib/identity";
+import { renumberCourseStudents } from "@/lib/student-row-numbers";
 import { createClient } from "@/lib/supabase/server";
 
 export async function POST(request: Request) {
@@ -94,6 +95,10 @@ export async function POST(request: Request) {
       { onConflict: "ci_normalized" }
     );
   }
+
+  const sourceCourseId = student.course_id as string;
+  await renumberCourseStudents(supabase, sourceCourseId);
+  await renumberCourseStudents(supabase, targetCourseId);
 
   return NextResponse.json({ student: moved });
 }
