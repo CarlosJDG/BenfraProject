@@ -57,8 +57,8 @@ function StudentsModalBody({ students }: { students: Student[] }) {
   }
 
   return (
-    <div className="overflow-x-auto rounded-xl border border-slate-200">
-      <table className="min-w-full text-sm">
+    <div className="table-scroll rounded-xl border border-slate-200">
+      <table className="text-sm">
         <thead className="bg-slate-50 text-left">
           <tr>
             <th className="px-3 py-2">Nº</th>
@@ -108,8 +108,8 @@ export function ProfesorGruposTable({
             Sin grupos asignados. El director debe crear tu curso y registrar estudiantes.
           </ModalInfoBox>
         ) : (
-          <div className="data-table-wrap overflow-x-auto">
-            <table className="min-w-full text-sm">
+          <div className="data-table-wrap">
+            <table className="text-sm">
               <thead className="text-left">
                 <tr>
                   <th className="px-3 py-2">Grupo</th>
@@ -226,8 +226,8 @@ export function ProfesorInformesTable({ reports }: { reports: Report[] }) {
             <strong>Mis grupos</strong>.
           </ModalInfoBox>
         ) : (
-          <div className="data-table-wrap overflow-x-auto">
-            <table className="min-w-full text-sm">
+          <div className="data-table-wrap">
+            <table className="text-sm">
               <thead className="text-left">
                 <tr>
                   <th className="px-3 py-2">Nivel</th>
@@ -316,8 +316,8 @@ export function ProfesorAlumnosList({ groups }: { groups: Group[] }) {
         {!groups.length ? (
           <ModalInfoBox tone="warning">No tienes grupos con alumnos asignados.</ModalInfoBox>
         ) : (
-          <div className="data-table-wrap overflow-x-auto">
-            <table className="min-w-full text-sm">
+          <div className="data-table-wrap">
+            <table className="text-sm">
               <thead className="text-left">
                 <tr>
                   <th className="px-3 py-2">Grupo</th>

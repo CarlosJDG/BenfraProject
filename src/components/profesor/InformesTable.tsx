@@ -33,8 +33,8 @@ export function InformesTable({ reports }: { reports: Report[] }) {
   }
 
   return (
-    <div className="data-table-wrap overflow-x-auto">
-      <table className="min-w-full text-sm">
+    <div className="data-table-wrap">
+      <table className="text-sm">
         <thead className="text-left">
           <tr>
             <th className="px-4 py-3.5 text-xs font-bold uppercase tracking-wide text-slate-500">Nivel</th>

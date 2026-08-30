@@ -61,7 +61,7 @@ export function AlumnosPorGrupo({ groups }: { groups: CourseBlock[] }) {
           {group.students.length === 0 ? (
             <p className="px-5 py-6 text-sm text-slate-500">Este grupo aún no tiene alumnos.</p>
           ) : (
-            <table className="min-w-full text-sm">
+            <table className="text-sm">
               <thead>
                 <tr>
                   <th className="px-4 py-3 text-left text-xs font-bold uppercase tracking-wide text-slate-500">

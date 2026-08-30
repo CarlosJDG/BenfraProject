@@ -80,7 +80,7 @@ export function Modal({
             ✕
           </button>
         </div>
-        <div className="flex-1 overflow-y-auto px-5 py-4">{children}</div>
+        <div className="min-w-0 flex-1 overflow-y-auto overflow-x-hidden px-5 py-4">{children}</div>
         {footer ? (
           <div className="flex shrink-0 justify-end gap-2 border-t border-slate-100 bg-slate-50/90 px-5 py-3">
             {footer}

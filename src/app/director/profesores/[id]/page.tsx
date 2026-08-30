@@ -147,8 +147,8 @@ export default async function DirectorProfesorPage({
           </p>
         </div>
 
-        <div className="overflow-x-auto rounded-2xl border border-[var(--border)] bg-white shadow-[var(--shadow-sm)]">
-          <table className="min-w-full text-sm">
+        <div className="table-scroll rounded-2xl border border-[var(--border)] bg-white shadow-[var(--shadow-sm)]">
+          <table className="text-sm">
             <thead className="bg-slate-50 text-left">
               <tr>
                 <th className="px-4 py-3 font-semibold text-slate-600">Grupo</th>

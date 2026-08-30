@@ -164,8 +164,8 @@ export function ConversationalGradesForm({
           Este grupo no tiene alumnos. El director debe registrarlos primero.
         </p>
       ) : (
-        <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-[var(--shadow-sm)]">
-          <table className="w-full min-w-[780px] text-sm">
+        <div className="table-scroll rounded-2xl border border-slate-200 bg-white shadow-[var(--shadow-sm)]">
+          <table className="min-w-[780px] text-sm">
             <thead>
               <tr className="bg-[var(--primary)] text-left text-white">
                 <th className="px-3 py-2">#</th>

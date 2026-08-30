@@ -271,16 +271,42 @@ body {
   box-shadow: var(--shadow-md);
 }
 
+.data-table-wrap,
+.table-scroll {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: visible;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
+  touch-action: pan-x pan-y;
+  scrollbar-width: thin;
+}
+
 .data-table-wrap {
-  overflow: hidden;
   border-radius: 1.25rem;
   border: 1px solid var(--border);
   background: white;
   box-shadow: var(--shadow-sm);
 }
 
+.data-table-wrap table,
+.table-scroll table {
+  width: max-content;
+  min-width: 100%;
+}
+
 .data-table-wrap thead {
   background: linear-gradient(to bottom, #f8fafc, #f1f5f9);
+}
+
+@media (max-width: 1023px) {
+  .data-table-wrap th,
+  .data-table-wrap td,
+  .table-scroll th,
+  .table-scroll td {
+    white-space: nowrap;
+  }
 }
 
 .badge {
@@ -1021,7 +1047,8 @@ input[type="number"]::-webkit-outer-spin-button {
 /* —— Panel único por perfil —— */
 
 .profile-panel {
-  overflow: hidden;
+  overflow-x: clip;
+  overflow-y: visible;
   border-radius: 1.75rem;
   border: 1px solid var(--border);
   background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
@@ -1065,6 +1092,8 @@ input[type="number"]::-webkit-outer-spin-button {
 }
 
 .profile-panel-body {
+  min-width: 0;
+  max-width: 100%;
   padding: 1.25rem 1.25rem 1.75rem;
 }
 
@@ -1111,6 +1140,8 @@ input[type="number"]::-webkit-outer-spin-button {
 
 .panel-section {
   scroll-margin-top: 5.5rem;
+  min-width: 0;
+  max-width: 100%;
   border-radius: 1.25rem;
   border: 1px solid var(--border);
   background: white;

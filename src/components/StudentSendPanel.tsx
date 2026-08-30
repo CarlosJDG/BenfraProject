@@ -132,8 +132,8 @@ export function StudentSendPanel({
 
       {summary.rows.length > 0 && reportSubmitted ? (
         <>
-          <div className="mt-3 overflow-x-auto rounded-lg border border-slate-200">
-            <table className="min-w-full text-sm">
+          <div className="mt-3 table-scroll rounded-lg border border-slate-200">
+            <table className="text-sm">
               <thead className="bg-slate-50 text-left text-xs">
                 <tr>
                   <th className="px-2 py-1.5">Nº</th>

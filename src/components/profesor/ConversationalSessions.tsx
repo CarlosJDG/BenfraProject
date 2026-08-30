@@ -152,15 +152,15 @@ export function ConversationalSessionsList({
   }
 
   return (
-    <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[var(--shadow-sm)]">
+    <div className="rounded-2xl border border-slate-200 bg-white shadow-[var(--shadow-sm)]">
       <div className="border-b border-slate-100 px-4 py-3">
         <h2 className="text-sm font-bold uppercase tracking-wide text-[var(--primary-dark)]">
           Conversational English — clases
         </h2>
       </div>
       {error ? <p className="px-4 pt-3 text-sm text-red-600">{error}</p> : null}
-      <div className="overflow-x-auto">
-        <table className="w-full min-w-[520px] text-sm">
+      <div className="table-scroll">
+        <table className="min-w-[520px] text-sm">
           <thead>
             <tr className="bg-[var(--primary)] text-white">
               <th className="px-3 py-2 text-left">DATE</th>

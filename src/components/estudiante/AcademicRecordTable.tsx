@@ -12,8 +12,8 @@ export function AcademicRecordTable({ record }: { record: AcademicRecord }) {
   function TableBlock({ rows }: { rows: AcademicRecord["rows"] }) {
     if (!rows.length) return null;
     return (
-      <div className="overflow-x-auto">
-        <table className="w-full min-w-[320px] text-sm">
+      <div className="table-scroll">
+        <table className="min-w-[320px] text-sm">
           <thead>
             <tr className="bg-[var(--primary)] text-white">
               <th className="px-4 py-2.5 text-center font-bold">NIVEL</th>
@@ -44,7 +44,7 @@ export function AcademicRecordTable({ record }: { record: AcademicRecord }) {
 
   return (
     <div className="space-y-4">
-      <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[var(--shadow-sm)]">
+      <div className="overflow-visible rounded-2xl border border-slate-200 bg-white shadow-[var(--shadow-sm)]">
         <div className="border-b border-slate-200 bg-slate-50 px-4 py-3">
           <h2 className="text-lg font-bold uppercase tracking-wide text-[var(--primary-dark)]">
             Certificación de aprobación de niveles
@@ -105,14 +105,14 @@ export function ConversationalSessionsTable({
   }
 
   return (
-    <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[var(--shadow-sm)]">
+    <div className="rounded-2xl border border-slate-200 bg-white shadow-[var(--shadow-sm)]">
       <div className="border-b border-slate-200 bg-slate-50 px-4 py-3">
         <h2 className="text-lg font-bold uppercase tracking-wide text-[var(--primary-dark)]">
           Conversational English
         </h2>
       </div>
-      <div className="overflow-x-auto">
-        <table className="w-full min-w-[480px] text-sm">
+      <div className="table-scroll">
+        <table className="min-w-[480px] text-sm">
           <thead>
             <tr className="bg-[var(--primary)] text-white">
               <th className="px-3 py-2.5 text-left">DATE</th>

@@ -53,8 +53,8 @@ export function LevelReportPreview({
       </div>
 
       <div className="px-5 py-4">
-        <div className="overflow-hidden border border-slate-400">
-          <table className="w-full text-sm">
+        <div className="table-scroll border border-slate-400">
+          <table className="min-w-[320px] text-sm">
             <thead>
               <tr className="bg-slate-900 text-white">
                 <th className="px-3 py-2 text-center" colSpan={2}>

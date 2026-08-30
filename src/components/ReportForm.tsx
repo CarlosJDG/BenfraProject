@@ -612,7 +612,7 @@ export default function ReportForm({
           />
         ) : null}
 
-        <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-sm">
+        <div className="table-scroll rounded-xl border border-slate-200 bg-white shadow-sm">
           <table className="min-w-[900px] text-xs">
             <thead>
               <tr className="bg-slate-800 text-white">

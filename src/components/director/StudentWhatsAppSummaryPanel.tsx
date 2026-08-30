@@ -113,8 +113,8 @@ export function StudentWhatsAppSummaryPanel({
 
       {summary.rows.length > 0 && reportSubmitted ? (
         <>
-          <div className="mt-4 overflow-x-auto rounded-xl border border-slate-200">
-            <table className="min-w-full text-sm">
+          <div className="mt-4 table-scroll rounded-xl border border-slate-200">
+            <table className="text-sm">
               <thead className="bg-slate-50 text-left">
                 <tr>
                   <th className="px-3 py-2 font-semibold text-slate-600">Nº</th>
