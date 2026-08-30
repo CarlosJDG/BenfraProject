@@ -4,7 +4,7 @@ import { StudentPdfDownloadButton } from "@/components/estudiante/StudentPdfDown
 import { programGroupLabel } from "@/lib/program-groups";
 import type { StudentReportItem } from "@/lib/student-portal";
 
-/** Vista previa alineada a LEVEL REPORT.pdf oficial */
+/** Vista previa alineada a LEVEL REPORT.pdf oficial — sin scroll horizontal (capturas WhatsApp). */
 export function LevelReportPreview({
   report,
   studentName,
@@ -26,7 +26,7 @@ export function LevelReportPreview({
     report.levelScorePercent != null ? `${report.levelScorePercent}%` : "%";
 
   return (
-    <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[var(--shadow-sm)]">
+    <div className="level-report-preview overflow-visible rounded-2xl border border-slate-200 bg-white shadow-[var(--shadow-sm)]">
       <div className="relative border-b border-slate-200 px-5 py-4">
         <div className="flex items-start justify-between gap-4">
           <div className="min-w-0 flex-1">
@@ -53,39 +53,43 @@ export function LevelReportPreview({
       </div>
 
       <div className="px-5 py-4">
-        <div className="table-scroll border border-slate-400">
-          <table className="min-w-[320px] text-sm">
-            <thead>
-              <tr className="bg-slate-900 text-white">
-                <th className="px-3 py-2 text-center" colSpan={2}>
-                  ORAL EVALUATION
-                </th>
-                <th className="border-l border-slate-600 px-3 py-2 text-center">
-                  WRITTEN EVALUATION
-                </th>
-              </tr>
-              <tr className="bg-slate-200 text-xs text-slate-800">
-                <th className="px-2 py-2 font-semibold">CLASS PERFORMANCE (10 points)</th>
-                <th className="px-2 py-2 font-semibold">FINAL ORAL GRADE (90 points)</th>
-                <th className="border-l border-slate-300 px-2 py-2 font-semibold">
-                  FINAL WRITTEN GRADE (100 points)
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td className="border-t border-slate-300 px-3 py-4 text-center text-lg text-slate-800">
-                  {classPerformanceScore ?? ""}
-                </td>
-                <td className="border-t border-slate-300 px-3 py-4 text-center text-lg text-slate-800">
-                  {finalOralGrade ?? ""}
-                </td>
-                <td className="border-t border-l border-slate-300 px-3 py-4 text-center text-lg text-slate-800">
-                  {finalWrittenGrade ?? ""}
-                </td>
-              </tr>
-            </tbody>
-          </table>
+        <div className="overflow-visible border border-slate-400">
+          <div className="grid grid-cols-3 border-b border-slate-400 bg-slate-900 text-center text-xs font-bold uppercase tracking-wide text-white sm:text-sm">
+            <div className="col-span-2 border-r border-slate-600 px-2 py-2.5">Oral Evaluation</div>
+            <div className="px-2 py-2.5">Written Evaluation</div>
+          </div>
+
+          <div className="grid grid-cols-3">
+            <div className="border-r border-slate-300 bg-slate-200 px-2 py-3 text-center">
+              <p className="text-[10px] font-semibold leading-snug text-slate-800 sm:text-xs">
+                CLASS PERFORMANCE
+                <br />
+                (10 points)
+              </p>
+              <p className="mt-3 text-xl font-semibold text-slate-900">
+                {classPerformanceScore ?? ""}
+              </p>
+            </div>
+            <div className="border-r border-slate-300 bg-slate-200 px-2 py-3 text-center">
+              <p className="text-[10px] font-semibold leading-snug text-slate-800 sm:text-xs">
+                FINAL ORAL GRADE
+                <br />
+                (90 points)
+              </p>
+              <p className="mt-3 text-xl font-semibold text-slate-900">{finalOralGrade ?? ""}</p>
+            </div>
+            <div className="bg-slate-200 px-2 py-3 text-center">
+              <p className="text-[10px] font-semibold leading-snug text-slate-800 sm:text-xs">
+                FINAL WRITTEN GRADE
+                <br />
+                (100 points)
+              </p>
+              <p className="mt-3 text-xl font-semibold text-slate-900">
+                {finalWrittenGrade ?? ""}
+              </p>
+            </div>
+          </div>
+
           <div className="border-t border-slate-400 bg-slate-200 px-4 py-3 text-center text-sm font-bold text-slate-900">
             LEVEL SCORE: <span className="text-[var(--accent)]">{levelPct}</span>
           </div>

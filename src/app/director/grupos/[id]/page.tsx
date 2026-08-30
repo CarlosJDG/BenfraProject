@@ -71,7 +71,7 @@ export default async function GrupoPage({
       if (!s.ci) continue;
       const norm = normalizeDocumentId(s.ci);
       const row = portals?.find((p) => p.ci_normalized === norm);
-      portalAccessByCi[s.ci.toUpperCase()] = row?.portal_access_enabled !== false;
+      portalAccessByCi[norm] = row?.portal_access_enabled !== false;
     }
   }
 

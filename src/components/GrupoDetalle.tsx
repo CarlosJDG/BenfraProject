@@ -8,7 +8,7 @@ import { createClient } from "@/lib/supabase/client";
 import { useConfirm } from "@/components/ConfirmProvider";
 import { PROGRAM_GROUPS, programGroupLabel, type ProgramGroupId } from "@/lib/program-groups";
 import { friendlyDbError } from "@/lib/db-errors";
-import { formatDocumentHint, formatPhoneHint, isValidDocumentId } from "@/lib/identity";
+import { formatDocumentHint, formatPhoneHint, isValidDocumentId, normalizeDocumentId } from "@/lib/identity";
 import { BackLink, Button, Card } from "@/components/ui";
 
 type Student = {
@@ -57,6 +57,8 @@ export default function GrupoDetalle({
   const confirm = useConfirm();
   const [students, setStudents] = useState(initialStudents);
   const [portalAccess, setPortalAccess] = useState(portalAccessByCi);
+  const [savedPortalAccess, setSavedPortalAccess] = useState(portalAccessByCi);
+  const [savingPortalAccess, setSavingPortalAccess] = useState(false);
   const [ci, setCi] = useState("");
   const [phoneWhatsapp, setPhoneWhatsapp] = useState("");
   const [fullName, setFullName] = useState("");
@@ -132,7 +134,9 @@ export default function GrupoDetalle({
       setStudents((prev) => [...prev, data]);
     }
     if (data.ci) {
-      setPortalAccess((prev) => ({ ...prev, [data.ci.toUpperCase()]: true }));
+      const key = portalKey(data.ci);
+      setPortalAccess((prev) => ({ ...prev, [key]: true }));
+      setSavedPortalAccess((prev) => ({ ...prev, [key]: true }));
     }
     setCi("");
     setPhoneWhatsapp("");
@@ -186,36 +190,63 @@ export default function GrupoDetalle({
     router.refresh();
   }
 
+  function portalKey(ci: string) {
+    return normalizeDocumentId(ci);
+  }
+
+  const portalAccessDirty = students.some((student) => {
+    if (!student.ci) return false;
+    const key = portalKey(student.ci);
+    return portalAccess[key] !== savedPortalAccess[key];
+  });
+
   async function togglePortalAccess(student: Student) {
     if (!student.ci) {
       setError("Registra un documento antes de gestionar el acceso al portal.");
       return;
     }
-    const key = student.ci.toUpperCase();
+    const key = portalKey(student.ci);
     const currentlyEnabled = portalAccess[key] !== false;
     const next = !currentlyEnabled;
 
-    const ok = await confirm({
-      title: next ? "Habilitar acceso al portal" : "Inhabilitar acceso al portal",
-      message: next
-        ? `¿Permitir que ${student.full_name} ingrese al portal del estudiante?`
-        : `¿Bloquear el acceso de ${student.full_name}? No podrá ver reportes ni descargar PDFs hasta que lo habilites.`,
-      confirmLabel: next ? "Habilitar" : "Inhabilitar",
-      variant: next ? "default" : "danger",
-    });
-    if (!ok) return;
+    setPortalAccess((prev) => ({ ...prev, [key]: next }));
+    setError(null);
+  }
+
+  async function savePortalAccess() {
+    const updates = students
+      .filter((student) => student.ci)
+      .map((student) => {
+        const key = portalKey(student.ci!);
+        return {
+          studentId: student.id,
+          portalAccessEnabled: portalAccess[key] !== false,
+          saved: savedPortalAccess[key] !== false,
+        };
+      })
+      .filter((item) => item.portalAccessEnabled !== item.saved)
+      .map(({ studentId, portalAccessEnabled }) => ({ studentId, portalAccessEnabled }));
+
+    if (!updates.length) return;
+
+    setSavingPortalAccess(true);
+    setError(null);
 
     const res = await fetch("/api/director/students", {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ studentId: student.id, portalAccessEnabled: next }),
+      body: JSON.stringify({ portalAccessBatch: updates }),
     });
     const result = await res.json();
     if (!res.ok) {
-      setError(friendlyDbError(result.error ?? "No se pudo actualizar el acceso."));
+      setError(friendlyDbError(result.error ?? "No se pudo guardar el acceso al portal."));
+      setSavingPortalAccess(false);
       return;
     }
-    setPortalAccess((prev) => ({ ...prev, [key]: next }));
+
+    setSavedPortalAccess({ ...portalAccess });
+    setSavingPortalAccess(false);
+    router.refresh();
   }
 
   async function moveStudent(studentId: string) {
@@ -572,12 +603,12 @@ export default function GrupoDetalle({
                         {s.ci ? (
                           <span
                             className={`rounded-full px-2 py-0.5 text-xs font-semibold ${
-                              portalAccess[s.ci.toUpperCase()] !== false
+                              portalAccess[portalKey(s.ci)] !== false
                                 ? "bg-green-100 text-green-800"
                                 : "bg-red-100 text-red-800"
                             }`}
                           >
-                            {portalAccess[s.ci.toUpperCase()] !== false
+                            {portalAccess[portalKey(s.ci)] !== false
                               ? "Habilitado"
                               : "Bloqueado"}
                           </span>
@@ -600,7 +631,7 @@ export default function GrupoDetalle({
                               onClick={() => togglePortalAccess(s)}
                               className="mr-2 text-xs font-semibold text-amber-700 hover:underline"
                             >
-                              {portalAccess[s.ci?.toUpperCase() ?? ""] !== false
+                              {portalAccess[portalKey(s.ci!)] !== false
                                 ? "Bloquear portal"
                                 : "Habilitar portal"}
                             </button>
@@ -650,6 +681,21 @@ export default function GrupoDetalle({
             </table>
           </div>
         )}
+
+        {portalAccessDirty ? (
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3">
+            <p className="text-sm text-amber-900">
+              Tienes cambios de acceso al portal sin guardar. Pulsa guardar para aplicarlos.
+            </p>
+            <Button
+              type="button"
+              onClick={() => void savePortalAccess()}
+              disabled={savingPortalAccess}
+            >
+              {savingPortalAccess ? "Guardando…" : "Guardar acceso al portal"}
+            </Button>
+          </div>
+        ) : null}
 
         <form onSubmit={addStudent} className="grid gap-3 sm:grid-cols-2">
           <input

@@ -307,6 +307,12 @@ body {
   .table-scroll td {
     white-space: nowrap;
   }
+
+  .level-report-preview th,
+  .level-report-preview td,
+  .level-report-preview p {
+    white-space: normal;
+  }
 }
 
 .badge {

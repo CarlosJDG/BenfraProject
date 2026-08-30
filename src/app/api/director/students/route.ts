@@ -2,7 +2,30 @@ import { NextResponse } from "next/server";
 import { friendlyDbError } from "@/lib/db-errors";
 import { isValidDocumentId, normalizeDocumentId } from "@/lib/identity";
 import { renumberCourseStudents } from "@/lib/student-row-numbers";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
+
+async function upsertStudentPortalAccess(
+  ci: string,
+  fields: {
+    full_name: string;
+    phone_whatsapp?: string | null;
+    portal_access_enabled: boolean;
+  }
+) {
+  const admin = createAdminClient();
+  const normalized = normalizeDocumentId(ci);
+  const { error } = await admin.from("student_portal").upsert(
+    {
+      ci_normalized: normalized,
+      full_name: fields.full_name,
+      phone_whatsapp: fields.phone_whatsapp ?? null,
+      portal_access_enabled: fields.portal_access_enabled,
+    },
+    { onConflict: "ci_normalized" }
+  );
+  return error;
+}
 
 export async function POST(request: Request) {
   const supabase = await createClient();
@@ -121,16 +144,17 @@ export async function POST(request: Request) {
     );
   }
 
-  const normalized = normalizeDocumentId(ci);
-  await supabase.from("student_portal").upsert(
-    {
-      ci_normalized: normalized,
-      full_name: fullName,
-      phone_whatsapp: phoneWhatsapp,
-      portal_access_enabled: true,
-    },
-    { onConflict: "ci_normalized" }
-  );
+  const portalError = await upsertStudentPortalAccess(ci, {
+    full_name: fullName,
+    phone_whatsapp: phoneWhatsapp,
+    portal_access_enabled: true,
+  });
+  if (portalError) {
+    return NextResponse.json(
+      { error: friendlyDbError(portalError.message) },
+      { status: 500 }
+    );
+  }
 
   await renumberCourseStudents(supabase, courseId);
 
@@ -171,9 +195,63 @@ export async function PATCH(request: Request) {
     fullName?: string;
     phoneWhatsapp?: string | null;
     portalAccessEnabled?: boolean;
+    portalAccessBatch?: { studentId: string; portalAccessEnabled: boolean }[];
   };
 
   const studentId = body.studentId?.trim();
+
+  if (body.portalAccessBatch?.length) {
+    for (const item of body.portalAccessBatch) {
+      if (!item.studentId || typeof item.portalAccessEnabled !== "boolean") {
+        return NextResponse.json({ error: "Datos de acceso al portal inválidos." }, { status: 400 });
+      }
+    }
+
+    const studentIds = body.portalAccessBatch.map((item) => item.studentId);
+    const { data: studentRows, error: loadError } = await supabase
+      .from("students")
+      .select("id, ci, full_name, phone_whatsapp")
+      .in("id", studentIds);
+
+    if (loadError || !studentRows?.length) {
+      return NextResponse.json(
+        { error: friendlyDbError(loadError?.message ?? "No se encontraron estudiantes.") },
+        { status: 500 }
+      );
+    }
+
+    for (const item of body.portalAccessBatch) {
+      const studentRow = studentRows.find((row) => row.id === item.studentId);
+      if (!studentRow?.ci) {
+        return NextResponse.json(
+          { error: "Todos los estudiantes deben tener documento registrado." },
+          { status: 400 }
+        );
+      }
+
+      const portalError = await upsertStudentPortalAccess(studentRow.ci, {
+        full_name: studentRow.full_name,
+        phone_whatsapp: studentRow.phone_whatsapp,
+        portal_access_enabled: item.portalAccessEnabled,
+      });
+      if (portalError) {
+        return NextResponse.json(
+          { error: friendlyDbError(portalError.message) },
+          { status: 500 }
+        );
+      }
+    }
+
+    return NextResponse.json({
+      ok: true,
+      portalAccess: Object.fromEntries(
+        body.portalAccessBatch.map((item) => {
+          const row = studentRows.find((s) => s.id === item.studentId);
+          return [normalizeDocumentId(row?.ci ?? ""), item.portalAccessEnabled];
+        })
+      ),
+    });
+  }
 
   if (!studentId) {
     return NextResponse.json({ error: "Falta el estudiante." }, { status: 400 });
@@ -193,16 +271,17 @@ export async function PATCH(request: Request) {
       );
     }
 
-    const normalized = normalizeDocumentId(studentRow.ci);
-    await supabase.from("student_portal").upsert(
-      {
-        ci_normalized: normalized,
-        full_name: studentRow.full_name,
-        phone_whatsapp: studentRow.phone_whatsapp,
-        portal_access_enabled: body.portalAccessEnabled,
-      },
-      { onConflict: "ci_normalized" }
-    );
+    const portalError = await upsertStudentPortalAccess(studentRow.ci, {
+      full_name: studentRow.full_name,
+      phone_whatsapp: studentRow.phone_whatsapp,
+      portal_access_enabled: body.portalAccessEnabled,
+    });
+    if (portalError) {
+      return NextResponse.json(
+        { error: friendlyDbError(portalError.message) },
+        { status: 500 }
+      );
+    }
 
     return NextResponse.json({ portalAccessEnabled: body.portalAccessEnabled });
   }
@@ -250,15 +329,23 @@ export async function PATCH(request: Request) {
     );
   }
 
-  const normalized = normalizeDocumentId(ci);
-  await supabase.from("student_portal").upsert(
-    {
-      ci_normalized: normalized,
-      full_name: fullName,
-      phone_whatsapp: phoneWhatsapp ?? data.phone_whatsapp,
-    },
-    { onConflict: "ci_normalized" }
-  );
+  const { data: existingPortal } = await createAdminClient()
+    .from("student_portal")
+    .select("portal_access_enabled")
+    .eq("ci_normalized", normalizeDocumentId(ci))
+    .maybeSingle();
+
+  const portalError = await upsertStudentPortalAccess(ci, {
+    full_name: fullName,
+    phone_whatsapp: phoneWhatsapp ?? data.phone_whatsapp,
+    portal_access_enabled: existingPortal?.portal_access_enabled !== false,
+  });
+  if (portalError) {
+    return NextResponse.json(
+      { error: friendlyDbError(portalError.message) },
+      { status: 500 }
+    );
+  }
 
   return NextResponse.json({ student: data });
 }
