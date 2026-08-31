@@ -47,6 +47,14 @@ export const directorNav: NavItem[] = [
     matchPrefix: "/director/profesores",
   },
   {
+    href: "/director/historico-estudiantes",
+    label: "Histórico de estudiantes",
+    icon: "users",
+    section: "Gestión",
+    accent: "primary",
+    matchPrefix: "/director/historico-estudiantes",
+  },
+  {
     href: "/director/record",
     label: "Récord académico",
     icon: "record",

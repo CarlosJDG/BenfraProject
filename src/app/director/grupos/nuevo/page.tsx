@@ -26,7 +26,7 @@ export default async function NuevoGrupoPage() {
 
   const { data: levels } = await supabase
     .from("levels")
-    .select("level_number, book_name")
+    .select("level_number, book_name, units_range")
     .order("level_number");
 
   return (

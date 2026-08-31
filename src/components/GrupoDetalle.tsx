@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { PDF_LINKS } from "@/lib/pdf-links";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { useConfirm } from "@/components/ConfirmProvider";
@@ -10,6 +10,11 @@ import { PROGRAM_GROUPS, programGroupLabel, type ProgramGroupId } from "@/lib/pr
 import { friendlyDbError } from "@/lib/db-errors";
 import { formatDocumentHint, formatPhoneHint, isValidDocumentId, normalizeDocumentId } from "@/lib/identity";
 import { BackLink, Button, Card } from "@/components/ui";
+import {
+  IMPORT_TEMPLATES,
+  mapStudentRows,
+  SpreadsheetImportButton,
+} from "@/components/SpreadsheetImportButton";
 
 type Student = {
   id: string;
@@ -20,7 +25,7 @@ type Student = {
 };
 
 type Teacher = { id: string; full_name: string };
-type Level = { level_number: number; book_name: string };
+type Level = { level_number: number; book_name: string; units_range?: string };
 type CourseOption = { id: string; label: string };
 
 export default function GrupoDetalle({
@@ -74,12 +79,28 @@ export default function GrupoDetalle({
   const [savingCourse, setSavingCourse] = useState(false);
   const [moveTarget, setMoveTarget] = useState<Record<string, string>>({});
 
+  useEffect(() => {
+    setStudents(initialStudents);
+  }, [initialStudents]);
+
   const [editTeacherId, setEditTeacherId] = useState(course.teacher_id);
   const [editProgramGroup, setEditProgramGroup] = useState<ProgramGroupId>(
     course.program_group as ProgramGroupId
   );
   const [editLevelNumber, setEditLevelNumber] = useState(course.level_number);
   const [editSchedule, setEditSchedule] = useState(course.schedule_time);
+
+  function applyLevelDefaults(levelNumber: number) {
+    const level = levels.find((l) => l.level_number === levelNumber);
+    if (!level) return;
+    setBook(level.book_name);
+    setUnits(level.units_range ?? "");
+  }
+
+  function handleLevelChange(levelNumber: number) {
+    setEditLevelNumber(levelNumber);
+    applyLevelDefaults(levelNumber);
+  }
 
   async function addStudent(e: React.FormEvent) {
     e.preventDefault();
@@ -317,7 +338,7 @@ export default function GrupoDetalle({
         book_name: book.trim(),
         units_range: units.trim(),
       })
-      .eq("level_number", course.level_number);
+      .eq("level_number", editLevelNumber);
 
     if (updError) {
       setError(
@@ -469,12 +490,12 @@ export default function GrupoDetalle({
             Nivel
             <select
               value={editLevelNumber}
-              onChange={(e) => setEditLevelNumber(Number(e.target.value))}
+              onChange={(e) => handleLevelChange(Number(e.target.value))}
               className="input-field mt-1 text-sm"
             >
               {levels.map((l) => (
                 <option key={l.level_number} value={l.level_number}>
-                  Nivel {String(l.level_number).padStart(2, "0")} — {l.book_name}
+                  Nivel {String(l.level_number).padStart(2, "0")}
                 </option>
               ))}
             </select>
@@ -500,7 +521,7 @@ export default function GrupoDetalle({
         </h3>
         <p className="mb-4 text-sm text-slate-500">
           Edita el libro y las unidades de este nivel (ejemplo: 1-2-3-4). Se aplica al plan de
-          estudio del nivel {String(course.level_number).padStart(2, "0")}.
+          estudio del nivel {String(editLevelNumber).padStart(2, "0")}.
         </p>
         <form onSubmit={saveLevelInfo} className="grid gap-3 sm:grid-cols-2">
           <label className="block text-sm sm:col-span-2">
@@ -723,9 +744,20 @@ export default function GrupoDetalle({
             onChange={(e) => setFullName(e.target.value)}
             className="input-field text-sm sm:col-span-2"
           />
-          <Button type="submit" disabled={loading} className="sm:col-span-2">
-            + Agregar estudiante
-          </Button>
+          <div className="flex flex-wrap gap-2 sm:col-span-2">
+            <Button type="submit" disabled={loading}>
+              + Agregar estudiante
+            </Button>
+            <SpreadsheetImportButton
+              label="Cargar lista"
+              apiPath="/api/director/import/students"
+              bodyExtra={{ defaultCourseId: course.id }}
+              templateHref={IMPORT_TEMPLATES.students.href}
+              templateDownloadName={IMPORT_TEMPLATES.students.downloadName}
+              mapRows={mapStudentRows}
+              onSuccess={() => router.refresh()}
+            />
+          </div>
         </form>
         {error && <p className="mt-2 text-sm text-red-600">{error}</p>}
       </Card>

@@ -4,6 +4,11 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useConfirm } from "@/components/ConfirmProvider";
 import { Modal } from "@/components/Modal";
+import {
+  IMPORT_TEMPLATES,
+  mapTeacherRows,
+  SpreadsheetImportButton,
+} from "@/components/SpreadsheetImportButton";
 import { Alert, Button, Card, PageHeader } from "@/components/ui";
 
 type Teacher = {
@@ -129,9 +134,19 @@ export default function ProfesoresManager({ initialTeachers }: { initialTeachers
       <PageHeader
         title="Profesores"
         action={
-          <Button type="button" onClick={() => setShowForm(true)}>
-            + Nuevo profesor
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <SpreadsheetImportButton
+              label="Cargar lista"
+              apiPath="/api/director/import/teachers"
+              templateHref={IMPORT_TEMPLATES.teachers.href}
+              templateDownloadName={IMPORT_TEMPLATES.teachers.downloadName}
+              mapRows={mapTeacherRows}
+              onSuccess={() => void refreshList()}
+            />
+            <Button type="button" onClick={() => setShowForm(true)}>
+              + Nuevo profesor
+            </Button>
+          </div>
         }
       />
 

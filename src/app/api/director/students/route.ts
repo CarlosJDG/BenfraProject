@@ -21,6 +21,7 @@ async function upsertStudentPortalAccess(
       full_name: fields.full_name,
       phone_whatsapp: fields.phone_whatsapp ?? null,
       portal_access_enabled: fields.portal_access_enabled,
+      enrollment_active: fields.portal_access_enabled,
     },
     { onConflict: "ci_normalized" }
   );

@@ -7,7 +7,7 @@ import { PROGRAM_GROUPS, type ProgramGroupId } from "@/lib/program-groups";
 import { BackLink, Button, Card } from "@/components/ui";
 
 type Teacher = { id: string; full_name: string };
-type Level = { level_number: number; book_name: string };
+type Level = { level_number: number; book_name: string; units_range?: string };
 
 export default function NuevoGrupoForm({
   teachers,
@@ -98,7 +98,7 @@ export default function NuevoGrupoForm({
           >
             {levels.map((l) => (
               <option key={l.level_number} value={l.level_number}>
-                Nivel {String(l.level_number).padStart(2, "0")} — {l.book_name}
+                Nivel {String(l.level_number).padStart(2, "0")}
               </option>
             ))}
           </select>

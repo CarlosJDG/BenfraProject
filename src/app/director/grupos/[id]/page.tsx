@@ -47,7 +47,7 @@ export default async function GrupoPage({
       .eq("role", "teacher")
       .eq("is_active", true)
       .order("full_name"),
-    supabase.from("levels").select("level_number, book_name").order("level_number"),
+    supabase.from("levels").select("level_number, book_name, units_range").order("level_number"),
     supabase
       .from("courses")
       .select("id, level_number, schedule_time, program_group, is_active")

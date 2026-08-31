@@ -8,6 +8,8 @@
     "start": "next start",
     "lint": "next lint",
     "setup:users": "node scripts/setup-users.mjs",
+    "templates:generate": "node scripts/generate-import-templates.mjs",
+    "prebuild": "node scripts/generate-import-templates.mjs",
     "cap:sync": "node scripts/cap-sync.mjs",
     "cap:open": "npx cap open android",
     "icons:android": "python scripts/generate-android-icons.py",
@@ -22,11 +24,13 @@
     "@capacitor/status-bar": "^8.0.3",
     "@supabase/ssr": "^0.6.1",
     "@supabase/supabase-js": "^2.49.8",
+    "exceljs": "^4.4.0",
     "jspdf": "^4.2.1",
     "jspdf-autotable": "^5.0.8",
     "next": "^15.3.3",
     "react": "^19.1.0",
-    "react-dom": "^19.1.0"
+    "react-dom": "^19.1.0",
+    "xlsx": "^0.18.5"
   },
   "devDependencies": {
     "@eslint/eslintrc": "^3.3.1",
