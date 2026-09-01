@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { BrandMotionLogo } from "@/components/BrandMotionLogo";
+import { InAppBrowserHint } from "@/components/InAppBrowserHint";
 import { createClient } from "@/lib/supabase/client";
 
 export default function LoginPage() {
@@ -55,7 +56,7 @@ export default function LoginPage() {
   }
 
   return (
-    <main className="relative flex min-h-screen items-center justify-center overflow-hidden px-4 py-10">
+    <main className="relative flex min-h-[100dvh] items-center justify-center overflow-x-hidden px-4 py-10">
       <div className="pointer-events-none absolute inset-0 bg-gradient-to-br from-[var(--primary-dark)] via-[var(--primary)] to-slate-800" />
       <div className="pointer-events-none absolute -left-24 top-20 h-64 w-64 rounded-full bg-white/5 blur-3xl" />
       <div className="pointer-events-none absolute -right-16 bottom-10 h-72 w-72 rounded-full bg-[var(--accent)]/20 blur-3xl" />
@@ -71,6 +72,8 @@ export default function LoginPage() {
           </p>
           <p className="mt-1 text-xs text-slate-400">Director y profesores</p>
         </div>
+
+        <InAppBrowserHint />
 
         <form onSubmit={handleLogin} className="space-y-4">
           <div>

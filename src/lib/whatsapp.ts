@@ -102,21 +102,27 @@ export function buildStudentResultWhatsAppMessage(opts: {
   bookName?: string;
   portalUrl?: string;
 }): string {
-  const level = String(opts.levelNumber).padStart(2, "0");
   const portal = opts.portalUrl ?? `${getAppBaseUrl()}/estudiante/login`;
+  const level = String(opts.levelNumber);
 
-  return [
+  const lines = [
     "*Centro Educativo Benjamin Franklin*",
     "",
     `Hola, ${opts.studentName}`,
     "",
     "Te informamos que ya está disponible tu resultado de nivel.",
     "",
-    "*Detalles del curso:*",
+    "*DETALLES DEL CURSO: 🇺🇸*",
     `Programa: ${opts.groupLabel}`,
     `Nivel: ${level}`,
     `Horario: ${opts.scheduleTime}`,
-    opts.bookName ? `Libro: ${opts.bookName}` : "",
+  ];
+
+  if (opts.bookName?.trim()) {
+    lines.push(`Libro: ${opts.bookName.trim()}`);
+  }
+
+  lines.push(
     "",
     "Ingresa a la plataforma con tu número de documento de identidad y PIN para consultar tu calificación.",
     portal,
@@ -124,10 +130,10 @@ export function buildStudentResultWhatsAppMessage(opts: {
     "*Nota:* Recuerda que para visualizar la nota debes estar al día con el pago del nivel.",
     "",
     "Atentamente,",
-    "Dirección Académica",
-  ]
-    .filter(Boolean)
-    .join("\n");
+    "Dirección Académica"
+  );
+
+  return lines.join("\n");
 }
 
 export function buildDirectorReportSubmittedMessage(opts: {

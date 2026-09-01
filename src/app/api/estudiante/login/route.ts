@@ -72,8 +72,8 @@ export async function POST(request: Request) {
         .update({ pin_hash: pinHash })
         .eq("ci_normalized", normalized);
 
-      await createStudentSession(documentId);
-      return NextResponse.json({ ok: true, fullName: portal.full_name });
+      const sessionToken = await createStudentSession(documentId);
+      return NextResponse.json({ ok: true, fullName: portal.full_name, sessionToken });
     }
 
     const pin = body.pin?.trim();
@@ -81,8 +81,8 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "PIN incorrecto." }, { status: 401 });
     }
 
-    await createStudentSession(documentId);
-    return NextResponse.json({ ok: true, fullName: portal.full_name });
+    const sessionToken = await createStudentSession(documentId);
+    return NextResponse.json({ ok: true, fullName: portal.full_name, sessionToken });
   } catch {
     return NextResponse.json(
       { error: "Servicio no disponible. Verifica la configuración del servidor." },

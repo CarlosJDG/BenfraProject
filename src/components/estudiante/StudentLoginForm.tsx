@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { BrandMotionLogo } from "@/components/BrandMotionLogo";
+import { InAppBrowserHint, storeStudentSessionToken } from "@/components/InAppBrowserHint";
 import { formatDocumentHint } from "@/lib/identity";
 
 export function StudentLoginForm() {
@@ -61,12 +62,16 @@ export function StudentLoginForm() {
       return;
     }
 
-    router.push("/estudiante");
+    if (typeof data.sessionToken === "string") {
+      storeStudentSessionToken(data.sessionToken);
+    }
+
+    router.push("/estudiante/auth-bridge");
     router.refresh();
   }
 
   return (
-    <main className="relative flex min-h-screen items-center justify-center overflow-hidden px-4">
+    <main className="relative flex min-h-[100dvh] items-center justify-center overflow-x-hidden px-4">
       <div className="pointer-events-none absolute inset-0 bg-gradient-to-br from-[var(--primary-dark)] via-[var(--primary)] to-slate-800" />
       <div className="pointer-events-none absolute -left-24 top-20 h-64 w-64 rounded-full bg-white/5 blur-3xl" />
       <div className="pointer-events-none absolute -right-16 bottom-10 h-72 w-72 rounded-full bg-[var(--accent)]/20 blur-3xl" />
@@ -83,6 +88,8 @@ export function StudentLoginForm() {
             <p className="mt-3 text-sm text-slate-500">Ingresa con tu documento y PIN</p>
           )}
         </div>
+
+        <InAppBrowserHint loginUrl="https://benfraenglish.vercel.app/estudiante/login" />
 
         <form onSubmit={handleSubmit} className="space-y-4">
           {!needsPin ? (

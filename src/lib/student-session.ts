@@ -46,6 +46,13 @@ function sign(payload: SessionPayload): string {
   return Buffer.from(JSON.stringify({ body, sig })).toString("base64url");
 }
 
+export function buildStudentSessionToken(ci: string): string {
+  return sign({
+    ci: normalizeDocumentId(ci),
+    exp: Date.now() + SESSION_DAYS * 24 * 60 * 60 * 1000,
+  });
+}
+
 function verify(token: string): SessionPayload | null {
   try {
     const parsed = JSON.parse(Buffer.from(token, "base64url").toString()) as {
@@ -62,12 +69,9 @@ function verify(token: string): SessionPayload | null {
   }
 }
 
-export async function createStudentSession(ci: string): Promise<void> {
+export async function createStudentSession(ci: string): Promise<string> {
   const cookieStore = await cookies();
-  const token = sign({
-    ci: normalizeDocumentId(ci),
-    exp: Date.now() + SESSION_DAYS * 24 * 60 * 60 * 1000,
-  });
+  const token = buildStudentSessionToken(ci);
   cookieStore.set(STUDENT_SESSION_COOKIE, token, {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
@@ -75,6 +79,22 @@ export async function createStudentSession(ci: string): Promise<void> {
     path: "/",
     maxAge: SESSION_DAYS * 24 * 60 * 60,
   });
+  return token;
+}
+
+export async function applyStudentSessionToken(token: string): Promise<boolean> {
+  const payload = verify(token);
+  if (!payload) return false;
+
+  const cookieStore = await cookies();
+  cookieStore.set(STUDENT_SESSION_COOKIE, token, {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "lax",
+    path: "/",
+    maxAge: SESSION_DAYS * 24 * 60 * 60,
+  });
+  return true;
 }
 
 export async function clearStudentSession(): Promise<void> {
