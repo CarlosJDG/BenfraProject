@@ -19,7 +19,7 @@ export function StudentPortalHero({ firstName }: { firstName: string }) {
       <div className="relative flex flex-wrap items-start justify-between gap-6">
         <div className="min-w-0 flex-1">
           <span className="inline-block rounded-full border border-white/20 bg-white/10 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.16em] text-white/80">
-            Portal estudiante
+            PORTAL ESTUDIANTE
           </span>
           <h1 className="mt-3 text-3xl font-bold tracking-tight text-white sm:text-4xl">
             Hello, {displayName}!

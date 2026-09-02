@@ -25,15 +25,12 @@ export default async function EstudianteHomePage() {
   if (!portal) redirect("/estudiante/login");
 
   const firstName = portal.full_name.split(/\s+/)[0] ?? portal.full_name;
-  const aprobados = reports.filter((r) => r.resultStatus === "aprobado").length;
 
   return (
     <EstudiantePanelShell
       firstName={firstName}
       documentId={session.ci}
       blocked={portal.portal_access_enabled === false}
-      reportsCount={reports.length}
-      aprobados={aprobados}
       latest={latest}
     />
   );

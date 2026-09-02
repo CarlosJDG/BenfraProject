@@ -2,8 +2,9 @@
 
 import Link from "next/link";
 import { ModalInfoBox } from "@/components/ModalActionButton";
-import { PanelSection } from "@/components/ProfilePanel";
 import { QuickStat, QuickStatRow } from "@/components/ActionCenter";
+import { StudentPortalHero } from "@/components/estudiante/StudentPortalHero";
+import { PanelSection } from "@/components/ProfilePanel";
 import type { StudentReportItem } from "@/lib/student-portal";
 
 type LatestReport = {
@@ -17,23 +18,18 @@ export function EstudiantePanelShell({
   firstName,
   documentId,
   blocked,
-  reportsCount,
-  aprobados,
   latest,
 }: {
   firstName: string;
   documentId: string;
   blocked: boolean;
-  reportsCount: number;
-  aprobados: number;
   latest: LatestReport;
 }) {
+  const displayDocument = documentId.toUpperCase();
+
   return (
     <div className="space-y-5">
-      <header>
-        <h1 className="text-xl font-bold text-[var(--primary-dark)]">Consolidado</h1>
-        <p className="mt-1 text-sm text-slate-600">Hola, {firstName}</p>
-      </header>
+      <StudentPortalHero firstName={firstName} />
 
       {blocked ? (
         <ModalInfoBox tone="warning">
@@ -42,9 +38,7 @@ export function EstudiantePanelShell({
       ) : null}
 
       <QuickStatRow>
-        <QuickStat label="Informes" value={reportsCount} tone="primary" />
-        <QuickStat label="Aprobados" value={aprobados} tone="success" />
-        <QuickStat label="Documento" value={documentId} tone="gold" />
+        <QuickStat label="Documento" value={displayDocument} tone="gold" />
         <QuickStat
           label="Portal"
           value={blocked ? "Bloqueado" : "Activo"}
