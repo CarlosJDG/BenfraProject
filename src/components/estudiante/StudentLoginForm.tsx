@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { BrandMotionLogo } from "@/components/BrandMotionLogo";
-import { InAppBrowserHint, storeStudentSessionToken } from "@/components/InAppBrowserHint";
+import { storeStudentSessionToken } from "@/components/InAppBrowserHint";
 import { formatDocumentHint } from "@/lib/identity";
 
 export function StudentLoginForm() {
@@ -88,8 +88,6 @@ export function StudentLoginForm() {
             <p className="mt-3 text-sm text-slate-500">Ingresa con tu documento y PIN</p>
           )}
         </div>
-
-        <InAppBrowserHint loginUrl="https://benfraenglish.vercel.app/estudiante/login" />
 
         <form onSubmit={handleSubmit} className="space-y-4">
           {!needsPin ? (

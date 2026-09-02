@@ -4,7 +4,6 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { BrandMotionLogo } from "@/components/BrandMotionLogo";
-import { InAppBrowserHint } from "@/components/InAppBrowserHint";
 import { createClient } from "@/lib/supabase/client";
 
 export default function LoginPage() {
@@ -72,8 +71,6 @@ export default function LoginPage() {
           </p>
           <p className="mt-1 text-xs text-slate-400">Director y profesores</p>
         </div>
-
-        <InAppBrowserHint />
 
         <form onSubmit={handleLogin} className="space-y-4">
           <div>
