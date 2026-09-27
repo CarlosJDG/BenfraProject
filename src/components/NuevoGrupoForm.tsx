@@ -1,8 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import {
+  certificationDisplayLevel,
+  levelsForProgramGroup,
+} from "@/lib/advanced-levels";
 import { PROGRAM_GROUPS, type ProgramGroupId } from "@/lib/program-groups";
 import { BackLink, Button, Card } from "@/components/ui";
 
@@ -22,9 +26,21 @@ export default function NuevoGrupoForm({
   const [error, setError] = useState<string | null>(null);
   const [teacherId, setTeacherId] = useState(teachers[0]?.id ?? "");
   const [programGroup, setProgramGroup] = useState<ProgramGroupId>(PROGRAM_GROUPS[3].id);
-  const [levelNumber, setLevelNumber] = useState(levels[0]?.level_number ?? 2);
+  const [levelNumber, setLevelNumber] = useState(2);
   const [scheduleTime, setScheduleTime] = useState("04:30pm – 05:40pm");
   const [period, setPeriod] = useState("2026-1");
+
+  const availableLevels = useMemo(
+    () => levelsForProgramGroup(levels, programGroup),
+    [levels, programGroup]
+  );
+
+  useEffect(() => {
+    if (!availableLevels.length) return;
+    if (!availableLevels.some((l) => l.level_number === levelNumber)) {
+      setLevelNumber(availableLevels[0].level_number);
+    }
+  }, [availableLevels, levelNumber]);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -96,9 +112,9 @@ export default function NuevoGrupoForm({
             onChange={(e) => setLevelNumber(Number(e.target.value))}
             className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2"
           >
-            {levels.map((l) => (
+            {availableLevels.map((l) => (
               <option key={l.level_number} value={l.level_number}>
-                Nivel {String(l.level_number).padStart(2, "0")}
+                Nivel {String(certificationDisplayLevel(l.level_number)).padStart(2, "0")}
               </option>
             ))}
           </select>
@@ -129,7 +145,7 @@ export default function NuevoGrupoForm({
 
         <div className="flex gap-3">
           <BackLink href="/director/grupos" label="Cancelar" />
-          <Button type="submit" disabled={loading}>
+          <Button type="submit" disabled={loading || !availableLevels.length}>
             {loading ? "Creando…" : "Crear y agregar estudiantes"}
           </Button>
         </div>

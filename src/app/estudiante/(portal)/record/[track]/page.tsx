@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { redirect, notFound } from "next/navigation";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { ACADEMIC_TRACKS, isAcademicTrackId } from "@/lib/academic-tracks";
@@ -59,6 +60,32 @@ export default async function RecordAcademicoPage({
   return (
     <div className="space-y-6">
       <StudentPortalHero firstName={firstName} />
+
+      {portal.enrolled_avanzado ? (
+        <div className="flex flex-wrap gap-2">
+          <Link
+            href="/estudiante/record/intermedio-avanzado"
+            className={`rounded-lg px-3 py-1.5 text-sm font-semibold ${
+              track === "intermedio-avanzado"
+                ? "bg-[var(--primary)] text-white"
+                : "bg-slate-100 text-slate-700 hover:bg-slate-200"
+            }`}
+          >
+            Intermedio–Avanzado
+          </Link>
+          <Link
+            href="/estudiante/record/avanzado"
+            className={`rounded-lg px-3 py-1.5 text-sm font-semibold ${
+              track === "avanzado"
+                ? "bg-[var(--primary)] text-white"
+                : "bg-slate-100 text-slate-700 hover:bg-slate-200"
+            }`}
+          >
+            Avanzado C1
+          </Link>
+        </div>
+      ) : null}
+
       <p className="text-sm text-slate-600">{trackMeta.description}</p>
       <AcademicRecordTable record={record} />
     </div>

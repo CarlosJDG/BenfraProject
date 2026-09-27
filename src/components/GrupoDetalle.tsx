@@ -2,11 +2,15 @@
 
 import Link from "next/link";
 import { PDF_LINKS } from "@/lib/pdf-links";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { useConfirm } from "@/components/ConfirmProvider";
 import { PROGRAM_GROUPS, programGroupLabel, type ProgramGroupId } from "@/lib/program-groups";
+import {
+  certificationDisplayLevel,
+  levelsForProgramGroup,
+} from "@/lib/advanced-levels";
 import { friendlyDbError } from "@/lib/db-errors";
 import { formatDocumentHint, formatPhoneHint, isValidDocumentId, normalizeDocumentId } from "@/lib/identity";
 import { BackLink, Button, Card } from "@/components/ui";
@@ -89,6 +93,20 @@ export default function GrupoDetalle({
   );
   const [editLevelNumber, setEditLevelNumber] = useState(course.level_number);
   const [editSchedule, setEditSchedule] = useState(course.schedule_time);
+
+  const availableLevels = useMemo(
+    () => levelsForProgramGroup(levels, editProgramGroup),
+    [levels, editProgramGroup]
+  );
+
+  useEffect(() => {
+    if (!availableLevels.length) return;
+    if (!availableLevels.some((l) => l.level_number === editLevelNumber)) {
+      const next = availableLevels[0].level_number;
+      setEditLevelNumber(next);
+      applyLevelDefaults(next);
+    }
+  }, [availableLevels, editLevelNumber]);
 
   function applyLevelDefaults(levelNumber: number) {
     const level = levels.find((l) => l.level_number === levelNumber);
@@ -493,9 +511,9 @@ export default function GrupoDetalle({
               onChange={(e) => handleLevelChange(Number(e.target.value))}
               className="input-field mt-1 text-sm"
             >
-              {levels.map((l) => (
+              {availableLevels.map((l) => (
                 <option key={l.level_number} value={l.level_number}>
-                  Nivel {String(l.level_number).padStart(2, "0")}
+                  Nivel {String(certificationDisplayLevel(l.level_number)).padStart(2, "0")}
                 </option>
               ))}
             </select>

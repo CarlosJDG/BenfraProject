@@ -110,6 +110,25 @@ export function estudianteNavForPortal(enrolledAvanzado: boolean): NavItem[] {
       section: "Documentos",
       accent: "navy",
       matchPrefix: "/estudiante/record",
+      description: enrolledAvanzado
+        ? "Intermedio–Avanzado y Avanzado"
+        : "Certificación de niveles",
+      children: enrolledAvanzado
+        ? [
+            {
+              href: "/estudiante/record/intermedio-avanzado",
+              label: "Intermedio–Avanzado",
+              icon: "record",
+              accent: "navy",
+            },
+            {
+              href: "/estudiante/record/avanzado",
+              label: "Avanzado C1",
+              icon: "record",
+              accent: "gold",
+            },
+          ]
+        : undefined,
     },
     {
       href: "/estudiante/datos",
@@ -119,16 +138,6 @@ export function estudianteNavForPortal(enrolledAvanzado: boolean): NavItem[] {
       accent: "primary",
     },
   ];
-
-  if (enrolledAvanzado) {
-    const recordIndex = items.findIndex((item) => item.href.includes("/estudiante/record"));
-    if (recordIndex >= 0) {
-      items[recordIndex] = {
-        ...items[recordIndex],
-        description: "Intermedio–Avanzado y Avanzado",
-      };
-    }
-  }
 
   return items;
 }

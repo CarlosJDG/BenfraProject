@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { ACADEMIC_TRACKS, type AcademicTrackId } from "@/lib/academic-tracks";
+import { isAvanzadoDbLevel, isStandardDbLevel } from "@/lib/advanced-levels";
 import { normalizeDocumentId } from "@/lib/identity";
 import { findStudentsByDocument } from "@/lib/student-portal";
 import type { StudentReportItem } from "@/lib/student-portal";
@@ -60,13 +61,28 @@ function scoreByLevel(reports: StudentReportItem[]): Map<number, StudentReportIt
   return map;
 }
 
+function reportsForTrack(
+  trackId: AcademicTrackId,
+  reports: StudentReportItem[]
+): StudentReportItem[] {
+  if (trackId === "avanzado") {
+    return reports.filter(
+      (r) => r.programGroup === "english_advanced" || isAvanzadoDbLevel(r.levelNumber)
+    );
+  }
+  if (trackId === "intermedio-avanzado") {
+    return reports.filter((r) => isStandardDbLevel(r.levelNumber));
+  }
+  return [];
+}
+
 export function buildAcademicRecord(
   trackId: AcademicTrackId,
   reports: StudentReportItem[],
   historical: { display_level: number; score_percent: number | null }[] = []
 ): AcademicRecord {
   const track = ACADEMIC_TRACKS[trackId];
-  const byLevel = scoreByLevel(reports);
+  const byLevel = scoreByLevel(reportsForTrack(trackId, reports));
   const histByDisplay = new Map(
     historical.map((h) => [h.display_level, h.score_percent])
   );

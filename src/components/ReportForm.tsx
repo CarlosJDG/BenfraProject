@@ -395,6 +395,10 @@ export default function ReportForm({
       setEntries(map);
     }
 
+    if (report.status === "submitted") {
+      void fetch(`/api/reports/${report.id}/sync-record`, { method: "POST" }).catch(() => {});
+    }
+
     setSaving(false);
     if (showAlert) alert(directorMode ? "Cambios guardados." : "Borrador guardado.");
     return true;
@@ -475,6 +479,12 @@ export default function ReportForm({
       body: JSON.stringify({ kind: "director_report_submitted" }),
     }).catch(() => {
       /* WhatsApp sigue siendo el canal principal si el correo no está configurado */
+    });
+
+    void fetch(`/api/reports/${report.id}/sync-record`, {
+      method: "POST",
+    }).catch(() => {
+      /* El portal también mezcla informes enviados; esto refuerza el récord histórico */
     });
 
     setSaving(false);

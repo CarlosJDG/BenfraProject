@@ -2,8 +2,13 @@ import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { normalizeDocumentId, isValidDocumentId } from "@/lib/identity";
-import { findStudentsByDocument, getStudentPortal } from "@/lib/student-portal";
+import {
+  findStudentsByDocument,
+  getStudentPortal,
+  getStudentSubmittedReports,
+} from "@/lib/student-portal";
 import { ACADEMIC_TRACKS, type AcademicTrackId } from "@/lib/academic-tracks";
+import { buildAcademicRecord, getHistoricalLevelScores } from "@/lib/student-academic";
 
 async function requireDirector() {
   const supabase = await createClient();
@@ -49,29 +54,24 @@ export async function GET(request: Request) {
   }
 
   const portal = await getStudentPortal(admin, documentId);
-  const normalized = normalizeDocumentId(documentId);
-  const { data: scores } = await admin
-    .from("student_level_scores")
-    .select("display_level, score_percent, level_number")
-    .eq("ci_normalized", normalized)
-    .eq("track", track);
+  const reports = await getStudentSubmittedReports(admin, documentId);
+  const historical = await getHistoricalLevelScores(admin, documentId, track);
+  const record = buildAcademicRecord(track, reports, historical);
 
-  const scoreMap = Object.fromEntries(
-    (scores ?? []).map((s) => [s.display_level, s.score_percent])
-  );
-
-  const levels = ACADEMIC_TRACKS[track].levels.map((l) => ({
-    displayLevel: l.displayLevel,
-    levelNumber: l.levelNumber,
-    cefr: l.cefr,
-    score: scoreMap[l.displayLevel] ?? null,
+  const levels = record.rows.map((row) => ({
+    displayLevel: row.displayLevel,
+    levelNumber: row.levelNumber,
+    cefr: row.cefr,
+    score: row.score,
+    fromReport: Boolean(row.reportId && row.score != null),
   }));
 
   return NextResponse.json({
     fullName: matches[0].full_name,
-    documentId: normalized,
+    documentId: normalizeDocumentId(documentId),
     enrolledAvanzado: Boolean(portal?.enrolled_avanzado),
     levels,
+    average: record.average,
   });
 }
 
@@ -83,7 +83,7 @@ export async function PUT(request: Request) {
     documentId?: string;
     track?: AcademicTrackId;
     enrolledAvanzado?: boolean;
-    scores?: { displayLevel: number; score: number | null }[];
+    scores?: { displayLevel: number; score: number | null; fromReport?: boolean }[];
   };
 
   const documentId = body.documentId?.trim() ?? "";
@@ -113,6 +113,8 @@ export async function PUT(request: Request) {
   );
 
   for (const row of body.scores ?? []) {
+    if (row.fromReport) continue;
+
     const levelMeta = ACADEMIC_TRACKS[track].levels.find(
       (l) => l.displayLevel === row.displayLevel
     );

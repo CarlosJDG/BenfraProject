@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Button, Card } from "@/components/ui";
 import { formatDocumentHint, isValidDocumentId } from "@/lib/identity";
 
@@ -9,6 +9,7 @@ type LevelRow = {
   levelNumber: number | null;
   cefr: string;
   score: number | null;
+  fromReport?: boolean;
 };
 
 export function DirectorRecordForm() {
@@ -22,6 +23,12 @@ export function DirectorRecordForm() {
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+
+  const average = useMemo(() => {
+    const scored = levels.filter((r) => r.score != null).map((r) => r.score as number);
+    if (!scored.length) return null;
+    return Math.round((scored.reduce((a, b) => a + b, 0) / scored.length) * 10) / 10;
+  }, [levels]);
 
   async function loadStudent(e: React.FormEvent) {
     e.preventDefault();
@@ -83,6 +90,7 @@ export function DirectorRecordForm() {
         scores: levels.map((l) => ({
           displayLevel: l.displayLevel,
           score: l.score,
+          fromReport: Boolean(l.fromReport),
         })),
       }),
     });
@@ -163,6 +171,7 @@ export function DirectorRecordForm() {
                     <th className="px-3 py-2">Nivel</th>
                     <th className="px-3 py-2">CEFR</th>
                     <th className="px-3 py-2">Puntuación %</th>
+                    <th className="px-3 py-2">Origen</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -179,15 +188,31 @@ export function DirectorRecordForm() {
                           max={100}
                           step={0.1}
                           value={row.score ?? ""}
+                          disabled={Boolean(row.fromReport)}
                           onChange={(e) => updateScore(row.displayLevel, e.target.value)}
-                          className="input-field w-28 text-sm"
+                          className="input-field w-28 text-sm disabled:bg-slate-100"
                           placeholder="—"
+                          title={
+                            row.fromReport
+                              ? "Nota del informe enviado (no editable aquí)"
+                              : undefined
+                          }
                         />
+                      </td>
+                      <td className="px-3 py-2 text-xs text-slate-500">
+                        {row.fromReport ? "Informe" : "Manual"}
                       </td>
                     </tr>
                   ))}
                 </tbody>
               </table>
+            </div>
+
+            <div className="rounded-xl border-2 border-slate-300 bg-slate-100 px-4 py-3">
+              <div className="flex flex-wrap items-center justify-center gap-6 text-sm font-bold text-[var(--primary-dark)]">
+                <span>PROMEDIO</span>
+                <span>{average != null ? `${average}%` : "—"}</span>
+              </div>
             </div>
 
             <Button type="submit" disabled={loading}>

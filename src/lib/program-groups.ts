@@ -3,6 +3,7 @@ export const PROGRAM_GROUPS = [
   { id: "english_junior", label: "English Junior" },
   { id: "english_for_teens", label: "English for Teens" },
   { id: "english_for_teens_and_adults", label: "English for Teens and Adults" },
+  { id: "english_advanced", label: "Inglés avanzado" },
 ] as const;
 
 export type ProgramGroupId = (typeof PROGRAM_GROUPS)[number]["id"];

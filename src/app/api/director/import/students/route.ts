@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { friendlyDbError } from "@/lib/db-errors";
 import { isValidDocumentId, normalizeDocumentId } from "@/lib/identity";
+import { resolveCourseLevelNumber } from "@/lib/advanced-levels";
 import { parseLevelNumber, resolveProgramGroupId } from "@/lib/import-program-group";
 import { renumberCourseStudents } from "@/lib/student-row-numbers";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -111,13 +112,13 @@ export async function POST(request: Request) {
 
     if (!courseId) {
       const program = resolveProgramGroupId(String(row.program_group ?? ""));
-      const level =
+      const rawLevel =
         typeof row.level_number === "number"
           ? row.level_number
           : parseLevelNumber(String(row.level_number ?? ""));
       const schedule = row.schedule_time?.trim();
 
-      if (!program || !level || !schedule) {
+      if (!program || !rawLevel || !schedule) {
         errors.push({
           row: i + 2,
           message: "Indica programa, nivel y horario, o course_id.",
@@ -125,6 +126,7 @@ export async function POST(request: Request) {
         continue;
       }
 
+      const level = resolveCourseLevelNumber(rawLevel, program);
       const match = courseByKey.get(`${program}|${level}|${schedule.toLowerCase()}`);
       if (!match) {
         errors.push({

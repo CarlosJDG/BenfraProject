@@ -68,12 +68,12 @@ export const ACADEMIC_TRACKS: Record<AcademicTrackId, AcademicTrack> = {
     courseTitle: "INGLÉS AVANZADO",
     mcerLabel: "C1 — ADVANCED ENGLISH",
     levelsCountPhrase: "cuatro (04)",
-    // Plantilla oficial: 4 niveles C1 (curso avanzado independiente del plan 1–18)
+    // Niveles BD 19–22 (programa english_advanced)
     levels: [
-      { displayLevel: 1, levelNumber: null, cefr: "C1" },
-      { displayLevel: 2, levelNumber: null, cefr: "C1" },
-      { displayLevel: 3, levelNumber: null, cefr: "C1" },
-      { displayLevel: 4, levelNumber: null, cefr: "C1" },
+      { displayLevel: 1, levelNumber: 19, cefr: "C1" },
+      { displayLevel: 2, levelNumber: 20, cefr: "C1" },
+      { displayLevel: 3, levelNumber: 21, cefr: "C1" },
+      { displayLevel: 4, levelNumber: 22, cefr: "C1" },
     ],
   },
   conversacional: {

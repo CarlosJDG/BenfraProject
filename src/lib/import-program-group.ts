@@ -14,6 +14,15 @@ export function resolveProgramGroupId(raw: string): ProgramGroupId | null {
   const byLabel = PROGRAM_GROUPS.find((g) => g.label.toLowerCase() === value);
   if (byLabel) return byLabel.id;
 
+  if (
+    value.includes("avanzado") ||
+    value.includes("advanced") ||
+    value === "ingles_avanzado" ||
+    value === "inglés_avanzado"
+  ) {
+    return "english_advanced";
+  }
+
   return null;
 }
 

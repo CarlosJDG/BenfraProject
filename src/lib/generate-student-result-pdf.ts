@@ -2,6 +2,8 @@ import fs from "fs";
 import path from "path";
 import { jsPDF } from "jspdf";
 import autoTable from "jspdf-autotable";
+import { certificationDisplayLevel } from "@/lib/advanced-levels";
+import { formatShortPersonName } from "@/lib/person-name";
 import { TAGLINE } from "@/lib/program-groups";
 import { programGroupLabel } from "@/lib/program-groups";
 import { pdfResponse } from "@/lib/generate-report-pdf";
@@ -64,7 +66,8 @@ export function generateStudentResultPdf(data: StudentResultPdfData): Buffer {
   doc.setFont("helvetica", "bold");
   doc.text("STUDENT'S NAME:", margin, y);
   doc.setFont("helvetica", "normal");
-  doc.text(data.studentName.toUpperCase(), margin + 38, y);
+  const shortName = formatShortPersonName(data.studentName).toUpperCase();
+  doc.text(shortName, margin + 38, y);
   y += 8;
 
   doc.setFont("helvetica", "bold");
@@ -74,14 +77,13 @@ export function generateStudentResultPdf(data: StudentResultPdfData): Buffer {
   doc.setFont("helvetica", "normal");
   doc.text(program, pageWidth / 2, y, { align: "center" });
   y += 5;
-  doc.setFontSize(9);
-  doc.setTextColor(100, 100, 100);
-  doc.text(
-    `Nivel ${String(data.levelNumber).padStart(2, "0")} · ${data.bookName}`,
-    pageWidth / 2,
-    y,
-    { align: "center" }
-  );
+  const displayLevel = certificationDisplayLevel(data.levelNumber);
+  doc.setFontSize(10);
+  doc.setTextColor(30, 41, 59);
+  doc.setFont("helvetica", "bold");
+  doc.text(`Nivel ${String(displayLevel).padStart(2, "0")}`, pageWidth / 2, y, {
+    align: "center",
+  });
   y += 10;
 
   doc.setTextColor(20, 20, 20);
@@ -163,7 +165,7 @@ export function generateStudentResultPdf(data: StudentResultPdfData): Buffer {
 }
 
 export function studentResultPdfFilename(data: StudentResultPdfData): string {
-  const level = String(data.levelNumber).padStart(2, "0");
+  const level = String(certificationDisplayLevel(data.levelNumber)).padStart(2, "0");
   return `LEVEL-REPORT-${level}-${data.ci}.pdf`;
 }
 

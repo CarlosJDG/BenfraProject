@@ -1,6 +1,8 @@
 "use client";
 
 import { StudentPdfDownloadButton } from "@/components/estudiante/StudentPdfDownloadButton";
+import { certificationDisplayLevel } from "@/lib/advanced-levels";
+import { formatShortPersonName } from "@/lib/person-name";
 import { programGroupLabel } from "@/lib/program-groups";
 import type { StudentReportItem } from "@/lib/student-portal";
 
@@ -22,6 +24,8 @@ export function LevelReportPreview({
   showDownload?: boolean;
 }) {
   const program = programGroupLabel(report.programGroup).toUpperCase();
+  const shortName = formatShortPersonName(studentName);
+  const displayLevel = certificationDisplayLevel(report.levelNumber);
   const levelPct =
     report.levelScorePercent != null ? `${report.levelScorePercent}%` : "%";
 
@@ -35,7 +39,7 @@ export function LevelReportPreview({
             </div>
             <p className="mt-4 text-sm">
               <span className="font-bold text-slate-800">STUDENT&apos;S NAME:</span>{" "}
-              <span className="uppercase text-slate-900">{studentName}</span>
+              <span className="uppercase text-slate-900">{shortName}</span>
             </p>
             <p className="mt-2 text-sm">
               <span className="font-bold text-slate-800">LEVEL:</span>
@@ -43,8 +47,8 @@ export function LevelReportPreview({
             <p className="mt-1 text-center text-sm font-semibold tracking-wide text-slate-700">
               {program}
             </p>
-            <p className="mt-1 text-center text-xs text-slate-500">
-              Nivel {String(report.levelNumber).padStart(2, "0")} · {report.bookName}
+            <p className="mt-1 text-center text-sm font-semibold text-slate-800">
+              Nivel {String(displayLevel).padStart(2, "0")}
             </p>
           </div>
           {/* eslint-disable-next-line @next/next/no-img-element */}
