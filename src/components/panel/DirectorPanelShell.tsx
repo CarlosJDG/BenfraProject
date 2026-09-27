@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { programGroupLabel } from "@/lib/program-groups";
 import { PDF_LINKS } from "@/lib/pdf-links";
 import { resultColor } from "@/lib/types";
@@ -149,13 +150,23 @@ export function DirectorPanelShell({
                         </span>
                       </td>
                       <td className="px-3 py-2.5 text-right">
-                        <button
-                          type="button"
-                          onClick={() => setReportModal(r)}
-                          className="benfra-btn benfra-btn--accent !px-3 !py-1.5 !text-xs"
-                        >
-                          Gestionar
-                        </button>
+                        <div className="flex flex-wrap items-center justify-end gap-1.5">
+                          <Link
+                            href={`/director/informe/${r.id}`}
+                            className="benfra-btn benfra-btn--accent !px-3 !py-1.5 !text-xs"
+                          >
+                            Gestionar
+                          </Link>
+                          <button
+                            type="button"
+                            onClick={() => setReportModal(r)}
+                            className="benfra-btn benfra-btn--outline !px-2.5 !py-1.5 !text-xs"
+                            aria-label="Más opciones del informe"
+                            title="Más opciones"
+                          >
+                            ···
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   ))

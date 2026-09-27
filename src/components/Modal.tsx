@@ -50,7 +50,7 @@ export function Modal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center p-3 sm:items-center sm:p-4">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:p-4">
       <button
         type="button"
         aria-label="Cerrar"
@@ -62,7 +62,7 @@ export function Modal({
         role="dialog"
         aria-modal="true"
         aria-labelledby="modal-title"
-        className={`relative flex max-h-[min(92vh,820px)] w-full flex-col ${widths[size]} animate-macos-modal-in overflow-hidden rounded-2xl border border-white/60 bg-white shadow-[var(--shadow-modal)]`}
+        className={`relative flex max-h-[min(85dvh,820px)] w-full flex-col ${widths[size]} animate-macos-modal-in overflow-hidden rounded-2xl border border-white/60 bg-white shadow-[var(--shadow-modal)]`}
       >
         <div className={`modal-header modal-header--${accent}`}>
           <div className="min-w-0 flex-1 pr-4">
