@@ -58,7 +58,7 @@ function SidebarContent({
 
       <SidebarGreeting firstName={firstName} role={role} />
 
-      <nav className="flex-1 space-y-5 overflow-y-auto px-3 py-4">
+      <nav className="min-h-0 flex-1 space-y-5 overflow-y-auto px-3 py-4">
         {sections.map((section) => (
           <div key={section.title}>
             <p className="mb-2 px-3 text-[10px] font-bold uppercase tracking-[0.14em] text-white/40">
@@ -132,7 +132,7 @@ function SidebarContent({
         ))}
       </nav>
 
-      <div className="border-t border-white/10 bg-black/15 px-4 py-4">
+      <div className="shrink-0 border-t border-white/10 bg-black/15 px-4 py-4">
         {role === "student" ? (
           <StudentSignOutButton />
         ) : (
@@ -164,7 +164,7 @@ export function AppShell({
   const [mobileOpen, setMobileOpen] = useState(false);
 
   const sidebarInner = (
-    <aside className="sidebar-panel flex h-full flex-col text-white">
+    <aside className="sidebar-panel flex h-full min-h-0 flex-col text-white">
       <SidebarContent role={role} userName={userName} navItems={navItems} onNavigate={() => setMobileOpen(false)} />
     </aside>
   );
@@ -172,7 +172,9 @@ export function AppShell({
   return (
     <ConfirmProvider>
       <div className="flex min-h-screen">
-        <div className="hidden w-[var(--sidebar-width)] shrink-0 lg:block">{sidebarInner}</div>
+        <div className="sticky top-0 hidden h-screen w-[var(--sidebar-width)] shrink-0 lg:block">
+          {sidebarInner}
+        </div>
 
         {mobileOpen && (
           <div className="fixed inset-0 z-40 lg:hidden">
@@ -182,7 +184,7 @@ export function AppShell({
               onClick={() => setMobileOpen(false)}
               aria-label="Cerrar menú"
             />
-            <div className="absolute left-0 top-0 h-full w-[min(100%,var(--sidebar-width))] animate-macos-modal-in shadow-2xl">
+            <div className="absolute left-0 top-0 flex h-full w-[min(100%,var(--sidebar-width))] flex-col animate-macos-modal-in shadow-2xl">
               {sidebarInner}
             </div>
           </div>
