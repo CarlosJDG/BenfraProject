@@ -33,6 +33,9 @@ export interface Student {
   row_number: number;
   ci: string | null;
   full_name: string;
+  first_names?: string | null;
+  paternal_surname?: string | null;
+  maternal_surname?: string | null;
   phone_whatsapp?: string | null;
 }
 

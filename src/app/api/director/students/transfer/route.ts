@@ -38,7 +38,9 @@ export async function POST(request: Request) {
 
   const { data: student } = await supabase
     .from("students")
-    .select("id, course_id, ci, full_name, phone_whatsapp")
+    .select(
+      "id, course_id, ci, full_name, first_names, paternal_surname, maternal_surname, phone_whatsapp"
+    )
     .eq("id", studentId)
     .single();
 
@@ -90,6 +92,9 @@ export async function POST(request: Request) {
       {
         ci_normalized: normalized,
         full_name: student.full_name,
+        first_names: student.first_names,
+        paternal_surname: student.paternal_surname,
+        maternal_surname: student.maternal_surname,
         phone_whatsapp: student.phone_whatsapp,
       },
       { onConflict: "ci_normalized" }

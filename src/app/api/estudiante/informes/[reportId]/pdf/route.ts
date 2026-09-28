@@ -5,6 +5,7 @@ import {
   pdfResponse,
   studentResultPdfFilename,
 } from "@/lib/generate-student-result-pdf";
+import { formatReportStudentName, composeFullName } from "@/lib/person-name";
 import { getStudentSession, normalizeCi } from "@/lib/student-session";
 import { assertStudentPortalAccess, findStudentsByCi } from "@/lib/student-portal";
 
@@ -36,7 +37,7 @@ export async function GET(
       .select(
         `
         *,
-        students ( full_name, ci ),
+        students ( full_name, first_names, paternal_surname, maternal_surname, ci ),
         reports!inner (
           id,
           status,
@@ -70,13 +71,23 @@ export async function GET(
     const studentRaw = entry.students;
     const student = (Array.isArray(studentRaw) ? studentRaw[0] : studentRaw) as {
       full_name: string;
+      first_names?: string | null;
+      paternal_surname?: string | null;
+      maternal_surname?: string | null;
       ci: string | null;
     };
     const levels = report.courses?.levels;
     const levelRow = Array.isArray(levels) ? levels[0] : levels;
 
+    const studentName =
+      composeFullName({
+        firstNames: student.first_names ?? "",
+        paternalSurname: student.paternal_surname ?? "",
+        maternalSurname: student.maternal_surname ?? "",
+      }) || formatReportStudentName(student.full_name);
+
     const pdfData = {
-      studentName: student.full_name,
+      studentName,
       ci: normalizeCi(student.ci ?? session.ci),
       programGroup: report.program_group,
       levelNumber: report.level_number,

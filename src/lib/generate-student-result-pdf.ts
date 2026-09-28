@@ -3,7 +3,7 @@ import path from "path";
 import { jsPDF } from "jspdf";
 import autoTable from "jspdf-autotable";
 import { certificationDisplayLevel } from "@/lib/advanced-levels";
-import { formatShortPersonName } from "@/lib/person-name";
+import { formatReportStudentName } from "@/lib/person-name";
 import { TAGLINE } from "@/lib/program-groups";
 import { programGroupLabel } from "@/lib/program-groups";
 import { pdfResponse } from "@/lib/generate-report-pdf";
@@ -66,7 +66,7 @@ export function generateStudentResultPdf(data: StudentResultPdfData): Buffer {
   doc.setFont("helvetica", "bold");
   doc.text("STUDENT'S NAME:", margin, y);
   doc.setFont("helvetica", "normal");
-  const shortName = formatShortPersonName(data.studentName).toUpperCase();
+  const shortName = formatReportStudentName(data.studentName).toUpperCase();
   doc.text(shortName, margin + 38, y);
   y += 8;
 

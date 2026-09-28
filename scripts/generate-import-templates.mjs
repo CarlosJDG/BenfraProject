@@ -191,12 +191,14 @@ async function buildStudentsWorkbook() {
   wb.created = new Date();
 
   const sheet = wb.addWorksheet("Estudiantes", {
-    views: [{ state: "frozen", ySplit: 11, activeCell: "A12" }],
+    views: [{ state: "frozen", ySplit: 12, activeCell: "A13" }],
   });
 
   const columns = [
     { label: "documento", width: 18, required: true },
-    { label: "nombre", width: 32, required: true },
+    { label: "nombres", width: 22, required: true },
+    { label: "apellido_paterno", width: 18, required: true },
+    { label: "apellido_materno", width: 18, required: false },
     { label: "telefono", width: 18, required: false },
     { label: "programa", width: 28, required: false },
     { label: "nivel", width: 10, required: false },
@@ -212,12 +214,16 @@ async function buildStudentsWorkbook() {
 
   addInstructions(sheet, columns.length, [
     {
-      text: "INSTRUCCIONES: Complete una fila por estudiante a partir de la fila 12. Obligatorios: documento y nombre.",
+      text: "INSTRUCCIONES: Complete una fila por estudiante a partir de la fila 13. Obligatorios: documento, nombres y apellido_paterno.",
       bold: true,
       bg: C.white,
     },
     {
-      text: "Desde el detalle de un grupo: solo documento, nombre y teléfono (opcional). El grupo se asigna automáticamente.",
+      text: "El nombre en el reporte se forma juntos: nombres + apellido paterno + apellido materno (ej. Roberto José Paz Delgado).",
+      bg: C.white,
+    },
+    {
+      text: "Desde el detalle de un grupo: documento, nombres, apellidos y teléfono (opcional). El grupo se asigna automáticamente.",
       bg: C.white,
     },
     {
@@ -225,7 +231,7 @@ async function buildStudentsWorkbook() {
       bg: C.white,
     },
     {
-      text: "Programas válidos: english_for_kids · english_junior · english_for_teens · english_for_teens_and_adults",
+      text: "Programas válidos: english_for_kids · english_junior · english_for_teens · english_for_teens_and_adults · english_advanced",
       bg: C.goldSoft,
       size: 9,
     },
@@ -237,11 +243,11 @@ async function buildStudentsWorkbook() {
     },
   ]);
 
-  addLegend(sheet, 10, columns.length);
-  const headerRow = addColumnHeaders(sheet, 11, columns);
+  addLegend(sheet, 11, columns.length);
+  const headerRow = addColumnHeaders(sheet, 12, columns);
   addDataRows(sheet, headerRow + 1, columns.length);
 
-  sheet.getCell("A11").note = "Encabezado fijo — no modificar";
+  sheet.getCell("A12").note = "Encabezado fijo — no modificar";
   return wb;
 }
 

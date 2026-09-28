@@ -2,7 +2,7 @@
 
 import { StudentPdfDownloadButton } from "@/components/estudiante/StudentPdfDownloadButton";
 import { certificationDisplayLevel } from "@/lib/advanced-levels";
-import { formatShortPersonName } from "@/lib/person-name";
+import { formatReportStudentName } from "@/lib/person-name";
 import { programGroupLabel } from "@/lib/program-groups";
 import type { StudentReportItem } from "@/lib/student-portal";
 
@@ -24,7 +24,7 @@ export function LevelReportPreview({
   showDownload?: boolean;
 }) {
   const program = programGroupLabel(report.programGroup).toUpperCase();
-  const shortName = formatShortPersonName(studentName);
+  const displayName = formatReportStudentName(studentName);
   const displayLevel = certificationDisplayLevel(report.levelNumber);
   const levelPct =
     report.levelScorePercent != null ? `${report.levelScorePercent}%` : "%";
@@ -39,7 +39,7 @@ export function LevelReportPreview({
             </div>
             <p className="mt-4 text-sm">
               <span className="font-bold text-slate-800">STUDENT&apos;S NAME:</span>{" "}
-              <span className="uppercase text-slate-900">{shortName}</span>
+              <span className="uppercase text-slate-900">{displayName}</span>
             </p>
             <p className="mt-2 text-sm">
               <span className="font-bold text-slate-800">LEVEL:</span>

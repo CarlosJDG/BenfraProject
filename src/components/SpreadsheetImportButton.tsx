@@ -171,7 +171,20 @@ export function mapTeacherRows(rows: Record<string, string>[]) {
 export function mapStudentRows(rows: Record<string, string>[]) {
   return rows.map((row) => ({
     ci: pick(row, ["documento", "ci", "cedula", "cedula_identidad"]),
-    full_name: pick(row, ["nombre", "full_name", "name"]),
+    first_names: pick(row, ["nombres", "first_names", "nombre_s", "name"]),
+    paternal_surname: pick(row, [
+      "apellido_paterno",
+      "paternal_surname",
+      "primer_apellido",
+      "apellido1",
+    ]),
+    maternal_surname: pick(row, [
+      "apellido_materno",
+      "maternal_surname",
+      "segundo_apellido",
+      "apellido2",
+    ]),
+    full_name: pick(row, ["nombre", "nombre_completo", "full_name"]),
     phone: pick(row, ["telefono", "phone", "whatsapp", "phone_whatsapp"]),
     program_group: pick(row, ["programa", "program_group", "grupo"]),
     level_number: pick(row, ["nivel", "level", "level_number"]),

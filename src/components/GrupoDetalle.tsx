@@ -13,6 +13,7 @@ import {
 } from "@/lib/advanced-levels";
 import { friendlyDbError } from "@/lib/db-errors";
 import { formatDocumentHint, formatPhoneHint, isValidDocumentId, normalizeDocumentId } from "@/lib/identity";
+import { composeFullName, parseFullNameParts } from "@/lib/person-name";
 import { BackLink, Button, Card } from "@/components/ui";
 import {
   IMPORT_TEMPLATES,
@@ -25,6 +26,9 @@ type Student = {
   row_number: number;
   ci: string | null;
   full_name: string;
+  first_names?: string | null;
+  paternal_surname?: string | null;
+  maternal_surname?: string | null;
   phone_whatsapp?: string | null;
 };
 
@@ -70,12 +74,16 @@ export default function GrupoDetalle({
   const [savingPortalAccess, setSavingPortalAccess] = useState(false);
   const [ci, setCi] = useState("");
   const [phoneWhatsapp, setPhoneWhatsapp] = useState("");
-  const [fullName, setFullName] = useState("");
+  const [firstNames, setFirstNames] = useState("");
+  const [paternalSurname, setPaternalSurname] = useState("");
+  const [maternalSurname, setMaternalSurname] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editCi, setEditCi] = useState("");
-  const [editName, setEditName] = useState("");
+  const [editFirstNames, setEditFirstNames] = useState("");
+  const [editPaternalSurname, setEditPaternalSurname] = useState("");
+  const [editMaternalSurname, setEditMaternalSurname] = useState("");
   const [editPhone, setEditPhone] = useState("");
   const [units, setUnits] = useState(unitsRange);
   const [book, setBook] = useState(bookName);
@@ -137,13 +145,21 @@ export default function GrupoDetalle({
       return;
     }
 
+    if (!firstNames.trim() || !paternalSurname.trim()) {
+      setError("Completa nombres y apellido paterno.");
+      setLoading(false);
+      return;
+    }
+
     const res = await fetch("/api/director/students", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         courseId: course.id,
         ci: ci.trim(),
-        fullName,
+        firstNames: firstNames.trim(),
+        paternalSurname: paternalSurname.trim(),
+        maternalSurname: maternalSurname.trim(),
         phoneWhatsapp: phoneWhatsapp.trim(),
       }),
     });
@@ -179,7 +195,9 @@ export default function GrupoDetalle({
     }
     setCi("");
     setPhoneWhatsapp("");
-    setFullName("");
+    setFirstNames("");
+    setPaternalSurname("");
+    setMaternalSurname("");
     setLoading(false);
     router.refresh();
   }
@@ -187,7 +205,17 @@ export default function GrupoDetalle({
   function startEdit(s: Student) {
     setEditingId(s.id);
     setEditCi(s.ci ?? "");
-    setEditName(s.full_name);
+    const parts =
+      s.first_names || s.paternal_surname
+        ? {
+            firstNames: s.first_names ?? "",
+            paternalSurname: s.paternal_surname ?? "",
+            maternalSurname: s.maternal_surname ?? "",
+          }
+        : parseFullNameParts(s.full_name);
+    setEditFirstNames(parts.firstNames);
+    setEditPaternalSurname(parts.paternalSurname);
+    setEditMaternalSurname(parts.maternalSurname);
     setEditPhone(s.phone_whatsapp ?? "");
     setError(null);
   }
@@ -204,13 +232,21 @@ export default function GrupoDetalle({
       return;
     }
 
+    if (!editFirstNames.trim() || !editPaternalSurname.trim()) {
+      setError("Completa nombres y apellido paterno.");
+      setLoading(false);
+      return;
+    }
+
     const res = await fetch("/api/director/students", {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         studentId: editingId,
         ci: editCi.trim(),
-        fullName: editName.trim(),
+        firstNames: editFirstNames.trim(),
+        paternalSurname: editPaternalSurname.trim(),
+        maternalSurname: editMaternalSurname.trim(),
         phoneWhatsapp: editPhone.trim(),
       }),
     });
@@ -595,12 +631,13 @@ export default function GrupoDetalle({
                     <tr key={s.id} className="border-t border-slate-100 bg-amber-50/50">
                       <td className="px-3 py-2">{s.row_number}</td>
                       <td className="px-3 py-2" colSpan={4}>
-                        <form onSubmit={saveEdit} className="grid gap-2 sm:grid-cols-3">
+                        <form onSubmit={saveEdit} className="grid gap-2 sm:grid-cols-2">
                           <input
                             required
                             value={editCi}
                             onChange={(e) => setEditCi(e.target.value.toUpperCase())}
                             className="input-field text-sm"
+                            placeholder="Documento"
                             title={formatDocumentHint()}
                           />
                           <input
@@ -608,15 +645,30 @@ export default function GrupoDetalle({
                             value={editPhone}
                             onChange={(e) => setEditPhone(e.target.value)}
                             className="input-field text-sm"
+                            placeholder="Teléfono"
                             title={formatPhoneHint()}
                           />
                           <input
                             required
-                            value={editName}
-                            onChange={(e) => setEditName(e.target.value)}
-                            className="input-field text-sm"
+                            value={editFirstNames}
+                            onChange={(e) => setEditFirstNames(e.target.value)}
+                            className="input-field text-sm sm:col-span-2"
+                            placeholder="Nombres"
                           />
-                          <div className="flex gap-2 sm:col-span-3">
+                          <input
+                            required
+                            value={editPaternalSurname}
+                            onChange={(e) => setEditPaternalSurname(e.target.value)}
+                            className="input-field text-sm"
+                            placeholder="Apellido paterno"
+                          />
+                          <input
+                            value={editMaternalSurname}
+                            onChange={(e) => setEditMaternalSurname(e.target.value)}
+                            className="input-field text-sm"
+                            placeholder="Apellido materno"
+                          />
+                          <div className="flex gap-2 sm:col-span-2">
                             <Button type="submit" disabled={loading}>
                               Guardar
                             </Button>
@@ -757,11 +809,32 @@ export default function GrupoDetalle({
           />
           <input
             required
-            placeholder="Nombre completo del estudiante"
-            value={fullName}
-            onChange={(e) => setFullName(e.target.value)}
+            placeholder="Nombres"
+            value={firstNames}
+            onChange={(e) => setFirstNames(e.target.value)}
             className="input-field text-sm sm:col-span-2"
           />
+          <input
+            required
+            placeholder="Apellido paterno"
+            value={paternalSurname}
+            onChange={(e) => setPaternalSurname(e.target.value)}
+            className="input-field text-sm"
+          />
+          <input
+            placeholder="Apellido materno"
+            value={maternalSurname}
+            onChange={(e) => setMaternalSurname(e.target.value)}
+            className="input-field text-sm"
+          />
+          {(firstNames || paternalSurname || maternalSurname) && (
+            <p className="text-xs text-slate-500 sm:col-span-2">
+              En el reporte aparecerá:{" "}
+              <strong>
+                {composeFullName({ firstNames, paternalSurname, maternalSurname }) || "—"}
+              </strong>
+            </p>
+          )}
           <div className="flex flex-wrap gap-2 sm:col-span-2">
             <Button type="submit" disabled={loading}>
               + Agregar estudiante

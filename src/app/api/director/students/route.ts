@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { friendlyDbError } from "@/lib/db-errors";
 import { isValidDocumentId, normalizeDocumentId } from "@/lib/identity";
+import { composeFullName, parseFullNameParts } from "@/lib/person-name";
 import { renumberCourseStudents } from "@/lib/student-row-numbers";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
@@ -9,6 +10,9 @@ async function upsertStudentPortalAccess(
   ci: string,
   fields: {
     full_name: string;
+    first_names?: string | null;
+    paternal_surname?: string | null;
+    maternal_surname?: string | null;
     phone_whatsapp?: string | null;
     portal_access_enabled: boolean;
   }
@@ -19,6 +23,9 @@ async function upsertStudentPortalAccess(
     {
       ci_normalized: normalized,
       full_name: fields.full_name,
+      first_names: fields.first_names ?? null,
+      paternal_surname: fields.paternal_surname ?? null,
+      maternal_surname: fields.maternal_surname ?? null,
       phone_whatsapp: fields.phone_whatsapp ?? null,
       portal_access_enabled: fields.portal_access_enabled,
       enrollment_active: fields.portal_access_enabled,
@@ -26,6 +33,38 @@ async function upsertStudentPortalAccess(
     { onConflict: "ci_normalized" }
   );
   return error;
+}
+
+function resolveNameParts(body: {
+  fullName?: string;
+  firstNames?: string;
+  paternalSurname?: string;
+  maternalSurname?: string;
+}) {
+  const firstNames = body.firstNames?.trim() ?? "";
+  const paternalSurname = body.paternalSurname?.trim() ?? "";
+  const maternalSurname = body.maternalSurname?.trim() ?? "";
+
+  if (firstNames && paternalSurname) {
+    const full_name = composeFullName({ firstNames, paternalSurname, maternalSurname });
+    return {
+      first_names: firstNames,
+      paternal_surname: paternalSurname,
+      maternal_surname: maternalSurname || null,
+      full_name,
+    };
+  }
+
+  const legacy = body.fullName?.trim() ?? "";
+  if (!legacy) return null;
+
+  const parsed = parseFullNameParts(legacy);
+  return {
+    first_names: parsed.firstNames || null,
+    paternal_surname: parsed.paternalSurname || null,
+    maternal_surname: parsed.maternalSurname || null,
+    full_name: composeFullName(parsed) || legacy,
+  };
 }
 
 export async function POST(request: Request) {
@@ -52,17 +91,27 @@ export async function POST(request: Request) {
     courseId?: string;
     ci?: string;
     fullName?: string;
+    firstNames?: string;
+    paternalSurname?: string;
+    maternalSurname?: string;
     phoneWhatsapp?: string;
   };
 
   const courseId = body.courseId?.trim();
   const ci = body.ci?.trim().toUpperCase();
-  const fullName = body.fullName?.trim();
   const phoneWhatsapp = body.phoneWhatsapp?.trim() || null;
+  const nameParts = resolveNameParts(body);
 
-  if (!courseId || !ci || !fullName) {
+  if (!courseId || !ci || !nameParts?.full_name) {
     return NextResponse.json(
-      { error: "Completa documento y nombre del estudiante." },
+      { error: "Completa documento, nombres y apellido paterno." },
+      { status: 400 }
+    );
+  }
+
+  if (!nameParts.first_names || !nameParts.paternal_surname) {
+    return NextResponse.json(
+      { error: "Indica nombres y apellido paterno del estudiante." },
       { status: 400 }
     );
   }
@@ -100,7 +149,10 @@ export async function POST(request: Request) {
     course_id: courseId,
     row_number: nextRow,
     ci,
-    full_name: fullName,
+    full_name: nameParts.full_name,
+    first_names: nameParts.first_names,
+    paternal_surname: nameParts.paternal_surname,
+    maternal_surname: nameParts.maternal_surname,
   };
 
   if (phoneWhatsapp) {
@@ -121,6 +173,24 @@ export async function POST(request: Request) {
           "Alumno creado, pero falta migración WhatsApp. Ejecuta 016_consolidated_pending.sql en Supabase para guardar teléfonos.",
       });
     }
+  }
+
+  if (
+    error &&
+    (error.message.toLowerCase().includes("first_names") ||
+      error.message.toLowerCase().includes("paternal_surname") ||
+      error.message.toLowerCase().includes("maternal_surname"))
+  ) {
+    const legacyPayload: Record<string, unknown> = {
+      course_id: courseId,
+      row_number: nextRow,
+      ci,
+      full_name: nameParts.full_name,
+    };
+    if (phoneWhatsapp) legacyPayload.phone_whatsapp = phoneWhatsapp;
+    const retry = await supabase.from("students").insert(legacyPayload).select("*").single();
+    data = retry.data;
+    error = retry.error;
   }
 
   if (error || !data) {
@@ -145,11 +215,21 @@ export async function POST(request: Request) {
     );
   }
 
-  const portalError = await upsertStudentPortalAccess(ci, {
-    full_name: fullName,
+  let portalError = await upsertStudentPortalAccess(ci, {
+    full_name: nameParts.full_name,
+    first_names: nameParts.first_names,
+    paternal_surname: nameParts.paternal_surname,
+    maternal_surname: nameParts.maternal_surname,
     phone_whatsapp: phoneWhatsapp,
     portal_access_enabled: true,
   });
+  if (portalError) {
+    portalError = await upsertStudentPortalAccess(ci, {
+      full_name: nameParts.full_name,
+      phone_whatsapp: phoneWhatsapp,
+      portal_access_enabled: true,
+    });
+  }
   if (portalError) {
     return NextResponse.json(
       { error: friendlyDbError(portalError.message) },
@@ -194,6 +274,9 @@ export async function PATCH(request: Request) {
     studentId?: string;
     ci?: string;
     fullName?: string;
+    firstNames?: string;
+    paternalSurname?: string;
+    maternalSurname?: string;
     phoneWhatsapp?: string | null;
     portalAccessEnabled?: boolean;
     portalAccessBatch?: { studentId: string; portalAccessEnabled: boolean }[];
@@ -211,7 +294,7 @@ export async function PATCH(request: Request) {
     const studentIds = body.portalAccessBatch.map((item) => item.studentId);
     const { data: studentRows, error: loadError } = await supabase
       .from("students")
-      .select("id, ci, full_name, phone_whatsapp")
+      .select("id, ci, full_name, first_names, paternal_surname, maternal_surname, phone_whatsapp")
       .in("id", studentIds);
 
     if (loadError || !studentRows?.length) {
@@ -232,6 +315,9 @@ export async function PATCH(request: Request) {
 
       const portalError = await upsertStudentPortalAccess(studentRow.ci, {
         full_name: studentRow.full_name,
+        first_names: studentRow.first_names,
+        paternal_surname: studentRow.paternal_surname,
+        maternal_surname: studentRow.maternal_surname,
         phone_whatsapp: studentRow.phone_whatsapp,
         portal_access_enabled: item.portalAccessEnabled,
       });
@@ -261,7 +347,7 @@ export async function PATCH(request: Request) {
   if (typeof body.portalAccessEnabled === "boolean") {
     const { data: studentRow } = await supabase
       .from("students")
-      .select("ci, full_name, phone_whatsapp")
+      .select("ci, full_name, first_names, paternal_surname, maternal_surname, phone_whatsapp")
       .eq("id", studentId)
       .single();
 
@@ -274,6 +360,9 @@ export async function PATCH(request: Request) {
 
     const portalError = await upsertStudentPortalAccess(studentRow.ci, {
       full_name: studentRow.full_name,
+      first_names: studentRow.first_names,
+      paternal_surname: studentRow.paternal_surname,
+      maternal_surname: studentRow.maternal_surname,
       phone_whatsapp: studentRow.phone_whatsapp,
       portal_access_enabled: body.portalAccessEnabled,
     });
@@ -288,15 +377,22 @@ export async function PATCH(request: Request) {
   }
 
   const ci = body.ci?.trim().toUpperCase();
-  const fullName = body.fullName?.trim();
   const phoneWhatsapp =
     body.phoneWhatsapp === undefined
       ? undefined
       : body.phoneWhatsapp?.trim() || null;
+  const nameParts = resolveNameParts(body);
 
-  if (!ci || !fullName) {
+  if (!ci || !nameParts?.full_name) {
     return NextResponse.json(
-      { error: "Completa documento y nombre del estudiante." },
+      { error: "Completa documento, nombres y apellido paterno." },
+      { status: 400 }
+    );
+  }
+
+  if (!nameParts.first_names || !nameParts.paternal_surname) {
+    return NextResponse.json(
+      { error: "Indica nombres y apellido paterno del estudiante." },
       { status: 400 }
     );
   }
@@ -310,18 +406,42 @@ export async function PATCH(request: Request) {
 
   const payload: Record<string, unknown> = {
     ci,
-    full_name: fullName,
+    full_name: nameParts.full_name,
+    first_names: nameParts.first_names,
+    paternal_surname: nameParts.paternal_surname,
+    maternal_surname: nameParts.maternal_surname,
   };
   if (phoneWhatsapp !== undefined) {
     payload.phone_whatsapp = phoneWhatsapp;
   }
 
-  const { data, error } = await supabase
+  let { data, error } = await supabase
     .from("students")
     .update(payload)
     .eq("id", studentId)
     .select("*")
     .single();
+
+  if (
+    error &&
+    (error.message.toLowerCase().includes("first_names") ||
+      error.message.toLowerCase().includes("paternal_surname") ||
+      error.message.toLowerCase().includes("maternal_surname"))
+  ) {
+    const legacyPayload: Record<string, unknown> = {
+      ci,
+      full_name: nameParts.full_name,
+    };
+    if (phoneWhatsapp !== undefined) legacyPayload.phone_whatsapp = phoneWhatsapp;
+    const retry = await supabase
+      .from("students")
+      .update(legacyPayload)
+      .eq("id", studentId)
+      .select("*")
+      .single();
+    data = retry.data;
+    error = retry.error;
+  }
 
   if (error || !data) {
     return NextResponse.json(
@@ -337,7 +457,10 @@ export async function PATCH(request: Request) {
     .maybeSingle();
 
   const portalError = await upsertStudentPortalAccess(ci, {
-    full_name: fullName,
+    full_name: nameParts.full_name,
+    first_names: nameParts.first_names,
+    paternal_surname: nameParts.paternal_surname,
+    maternal_surname: nameParts.maternal_surname,
     phone_whatsapp: phoneWhatsapp ?? data.phone_whatsapp,
     portal_access_enabled: existingPortal?.portal_access_enabled !== false,
   });
@@ -351,7 +474,6 @@ export async function PATCH(request: Request) {
   return NextResponse.json({ student: data });
 }
 
-/** Tras borrar, renumerar alumnos del grupo 1..n */
 export async function DELETE(request: Request) {
   const supabase = await createClient();
   const {

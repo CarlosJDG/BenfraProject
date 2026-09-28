@@ -3,6 +3,7 @@ import { friendlyDbError } from "@/lib/db-errors";
 import { isValidDocumentId, normalizeDocumentId } from "@/lib/identity";
 import { resolveCourseLevelNumber } from "@/lib/advanced-levels";
 import { parseLevelNumber, resolveProgramGroupId } from "@/lib/import-program-group";
+import { composeFullName, parseFullNameParts } from "@/lib/person-name";
 import { renumberCourseStudents } from "@/lib/student-row-numbers";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
@@ -10,6 +11,9 @@ import { createClient } from "@/lib/supabase/server";
 type ImportRow = {
   ci?: string;
   full_name?: string;
+  first_names?: string;
+  paternal_surname?: string;
+  maternal_surname?: string;
   phone?: string;
   program_group?: string;
   level_number?: string | number;
@@ -19,15 +23,23 @@ type ImportRow = {
 
 async function upsertStudentPortal(
   ci: string,
-  fullName: string,
-  phone: string | null
+  fields: {
+    full_name: string;
+    first_names?: string | null;
+    paternal_surname?: string | null;
+    maternal_surname?: string | null;
+    phone: string | null;
+  }
 ) {
   const admin = createAdminClient();
   return admin.from("student_portal").upsert(
     {
       ci_normalized: normalizeDocumentId(ci),
-      full_name: fullName,
-      phone_whatsapp: phone,
+      full_name: fields.full_name,
+      first_names: fields.first_names ?? null,
+      paternal_surname: fields.paternal_surname ?? null,
+      maternal_surname: fields.maternal_surname ?? null,
+      phone_whatsapp: fields.phone,
       portal_access_enabled: true,
       enrollment_active: true,
     },
@@ -91,11 +103,34 @@ export async function POST(request: Request) {
   for (let i = 0; i < rows.length; i++) {
     const row = rows[i];
     const ci = row.ci?.trim().toUpperCase();
-    const fullName = row.full_name?.trim();
     const phone = row.phone?.trim() || null;
 
+    const firstNames = row.first_names?.trim() ?? "";
+    const paternalSurname = row.paternal_surname?.trim() ?? "";
+    const maternalSurname = row.maternal_surname?.trim() ?? "";
+    let fullName = "";
+    let first_names: string | null = null;
+    let paternal_surname: string | null = null;
+    let maternal_surname: string | null = null;
+
+    if (firstNames && paternalSurname) {
+      first_names = firstNames;
+      paternal_surname = paternalSurname;
+      maternal_surname = maternalSurname || null;
+      fullName = composeFullName({ firstNames, paternalSurname, maternalSurname });
+    } else if (row.full_name?.trim()) {
+      const parsed = parseFullNameParts(row.full_name);
+      first_names = parsed.firstNames || null;
+      paternal_surname = parsed.paternalSurname || null;
+      maternal_surname = parsed.maternalSurname || null;
+      fullName = composeFullName(parsed) || row.full_name.trim();
+    }
+
     if (!ci || !fullName) {
-      errors.push({ row: i + 2, message: "Faltan documento o nombre." });
+      errors.push({
+        row: i + 2,
+        message: "Faltan documento o nombres (nombres + apellido paterno, o nombre completo).",
+      });
       continue;
     }
 
@@ -162,6 +197,9 @@ export async function POST(request: Request) {
       row_number: nextRow,
       ci,
       full_name: fullName,
+      first_names,
+      paternal_surname,
+      maternal_surname,
     };
     if (phone) payload.phone_whatsapp = phone;
 
@@ -170,6 +208,24 @@ export async function POST(request: Request) {
       .insert(payload)
       .select("id")
       .single();
+
+    if (
+      error &&
+      (error.message.toLowerCase().includes("first_names") ||
+        error.message.toLowerCase().includes("paternal_surname") ||
+        error.message.toLowerCase().includes("maternal_surname"))
+    ) {
+      const legacyPayload: Record<string, unknown> = {
+        course_id: resolvedCourseId,
+        row_number: nextRow,
+        ci,
+        full_name: fullName,
+      };
+      if (phone) legacyPayload.phone_whatsapp = phone;
+      const retry = await supabase.from("students").insert(legacyPayload).select("id").single();
+      student = retry.data;
+      error = retry.error;
+    }
 
     if (error && phone && error.message.toLowerCase().includes("phone_whatsapp")) {
       delete payload.phone_whatsapp;
@@ -201,7 +257,19 @@ export async function POST(request: Request) {
       );
     }
 
-    const portalResult = await upsertStudentPortal(ci, fullName, phone);
+    let portalResult = await upsertStudentPortal(ci, {
+      full_name: fullName,
+      first_names,
+      paternal_surname,
+      maternal_surname,
+      phone,
+    });
+    if (portalResult.error) {
+      portalResult = await upsertStudentPortal(ci, {
+        full_name: fullName,
+        phone,
+      });
+    }
     if (portalResult.error) {
       errors.push({
         row: i + 2,
