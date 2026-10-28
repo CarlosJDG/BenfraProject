@@ -3,7 +3,7 @@ import { composeFullName } from "@/lib/person-name";
 import { normalizeDocumentId } from "@/lib/identity";
 
 export const RANKING_MIN_AVERAGE = 90;
-export const RANKING_TOP_N = 5;
+export const RANKING_TOP_N = 10;
 /** Zona horaria de publicación (medianoche día 1). */
 export const RANKING_TIMEZONE = "America/Caracas";
 
@@ -106,7 +106,7 @@ function displayName(bucket: ScoreBucket): string {
 }
 
 /**
- * Julio: Top 5 por nivel (nota del nivel más alto con score),
+ * Julio: Top 10 por nivel (nota del nivel más alto con score),
  * no promedio de todos los niveles.
  */
 function pickLevelRanking(
@@ -305,7 +305,7 @@ async function loadSubmittedScoreRows(admin: SupabaseClient): Promise<SubmittedS
   return rows;
 }
 
-/** Top 5 a partir de notas de informes enviados en un yearMonth (Caracas). */
+/** Top 10 a partir de notas de informes enviados en un yearMonth (Caracas). */
 export function computeAveragesForSubmittedMonth(
   rows: SubmittedScoreRow[],
   yearMonth: string

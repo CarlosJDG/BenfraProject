@@ -10,7 +10,7 @@ Estado: **en implementación** (aprobado Carlos 28 oct 2026; mockups escritorio/
 
 Bloque visible en el consolidado de **estudiante**, **profesor** y **director**, embebido debajo de **Resumen académico** (estudiante) / zona equivalente del consolidado (profesor/director).
 
-Muestra el **Top 5 por nivel** (Julio 28 oct 2026): nota del **nivel más alto** con score, no el promedio de todos los niveles.
+Muestra el **Top 10 por nivel** (Carlos 28 oct 2026; antes Top 5): nota del **nivel más alto** con score, no el promedio de todos los niveles.
 
 Por fila: **nombre completo**, **nivel**, **promedio** (nota de ese nivel).
 
@@ -18,10 +18,10 @@ Por fila: **nombre completo**, **nivel**, **promedio** (nota de ese nivel).
 
 ## Cálculo
 
-- Por estudiante: se toma la nota del **nivel más alto** registrado (Top 5 **por nivel**, no promedio de todos los niveles).
+- Por estudiante: se toma la nota del **nivel más alto** registrado (Top 10 **por nivel**, no promedio de todos los niveles).
 - Orden: **mayor nota de ese nivel** → empate: nivel más alto → nombre.
 - Solo nota **≥ 90 y ≤ 100**.
-- Medallas: 1 oro, 2 plata, 3 bronce, 4–5 navy.
+- Medallas: 1 oro, 2 plata, 3 bronce, 4–10 navy.
 
 ---
 
@@ -34,7 +34,7 @@ Por fila: **nombre completo**, **nivel**, **promedio** (nota de ese nivel).
 ### Historial (director)
 
 - Se **reconstruye** desde `reports` + `report_entries` enviados (`submitted_at`), agrupados por mes Caracas.
-- Cada mes con calificaciones genera un snapshot Top 5 en `ranking_periods` / `ranking_entries`.
+- Cada mes con calificaciones genera un snapshot Top 10 en `ranking_periods` / `ranking_entries`.
 - Al abrir el portal director (o el historial) se hace backfill automático de meses faltantes.
 
 ---

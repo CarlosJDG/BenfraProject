@@ -1,5 +1,6 @@
--- 025: Ranking mensual Top 5 (promedio general ≥ 90%)
+-- 025: Ranking mensual Top 10 (nota por nivel ≥ 90%)
 -- Ejecutar en Supabase → SQL Editor (Carlos)
+-- Nota: si ya corriste 025 con Top 5, ejecuta también 026_ranking_top10.sql
 
 create table if not exists public.ranking_periods (
   year_month text primary key
@@ -12,7 +13,7 @@ create table if not exists public.ranking_periods (
 create table if not exists public.ranking_entries (
   id uuid primary key default gen_random_uuid(),
   year_month text not null references public.ranking_periods(year_month) on delete cascade,
-  rank int not null check (rank >= 1 and rank <= 5),
+  rank int not null check (rank >= 1 and rank <= 10),
   ci_normalized text not null,
   full_name text not null,
   level_number int not null check (level_number >= 1 and level_number <= 99),

@@ -166,7 +166,7 @@ export function StudentRankingPanel({
                   Ranking de estudiantes
                 </h2>
                 <span className="rounded-full bg-[var(--gold)] px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wide text-[var(--primary-dark)]">
-                  Top 5
+                  Top 10
                 </span>
               </div>
               <p className="mt-1 text-sm font-medium text-slate-600">{ranking.label}</p>
@@ -194,7 +194,7 @@ export function StudentRankingPanel({
           open={openHistory}
           onClose={() => setOpenHistory(false)}
           title="Historial de rankings"
-          subtitle="Top 5 por nivel · meses reconstruidos desde informes enviados"
+          subtitle="Top 10 por nivel · meses reconstruidos desde informes enviados"
           size="lg"
           accent="navy"
         >
