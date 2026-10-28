@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getProfesorPanelData } from "@/lib/profesor-dashboard";
+import { loadRankingForPortal } from "@/lib/load-ranking";
 import { ProfesorPanelShell } from "@/components/panel/ProfesorPanelShell";
 
 export default async function ProfesorInicioPage() {
@@ -18,6 +19,7 @@ export default async function ProfesorInicioPage() {
   const borradores = reports.filter((r) => r.status === "draft").length;
   const totalStudents = courses.reduce((n, c) => n + (c.student_count ?? 0), 0);
   const firstName = profile?.full_name?.split(/\s+/)[0] ?? "Profesor";
+  const { ranking } = await loadRankingForPortal();
 
   return (
     <ProfesorPanelShell
@@ -28,6 +30,7 @@ export default async function ProfesorInicioPage() {
       enviados={enviados}
       borradores={borradores}
       totalStudents={totalStudents}
+      ranking={ranking}
     />
   );
 }

@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { countStudentsByCourse } from "@/lib/queries";
+import { loadRankingForPortal } from "@/lib/load-ranking";
 import { DirectorPanelShell } from "@/components/panel/DirectorPanelShell";
 
 export default async function DirectorPage() {
@@ -21,7 +22,7 @@ export default async function DirectorPage() {
 
   const firstName = profile.full_name?.split(/\s+/)[0] ?? "Director";
 
-  const [{ data: reports }, { data: teachers }, { data: courses }, { data: entries }] =
+  const [{ data: reports }, { data: teachers }, { data: courses }, { data: entries }, rankingData] =
     await Promise.all([
       supabase
         .from("reports")
@@ -35,6 +36,7 @@ export default async function DirectorPage() {
         .select("id, level_number, schedule_time, program_group, is_active, teacher_id, created_at")
         .order("created_at", { ascending: false }),
       supabase.from("report_entries").select("result_status"),
+      loadRankingForPortal({ includeHistory: true }),
     ]);
 
   const teacherMap = Object.fromEntries((teachers ?? []).map((t) => [t.id, t.full_name]));
@@ -56,6 +58,8 @@ export default async function DirectorPage() {
       teacherMap={teacherMap}
       studentCounts={studentCounts}
       stats={{ enviados, pendientes, aprobados, enRiesgo, reprobados, total }}
+      ranking={rankingData.ranking}
+      rankingHistory={rankingData.history}
     />
   );
 }

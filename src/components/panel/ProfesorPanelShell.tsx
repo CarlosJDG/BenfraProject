@@ -5,6 +5,8 @@ import {
   ProfesorGruposTable,
   ProfesorInformesTable,
 } from "@/components/panel/profesor/ProfesorPanelSections";
+import { StudentRankingPanel } from "@/components/ranking/StudentRankingPanel";
+import type { RankingPeriodView } from "@/lib/student-ranking";
 
 type Course = {
   id: string;
@@ -51,6 +53,7 @@ export function ProfesorPanelShell({
   enviados,
   borradores,
   totalStudents,
+  ranking,
 }: {
   firstName: string;
   courses: Course[];
@@ -59,6 +62,7 @@ export function ProfesorPanelShell({
   enviados: number;
   borradores: number;
   totalStudents: number;
+  ranking: RankingPeriodView;
 }) {
   return (
     <div className="space-y-5">
@@ -73,6 +77,8 @@ export function ProfesorPanelShell({
         <QuickStat label="Enviados" value={enviados} tone="success" />
         <QuickStat label="Borradores" value={borradores} tone="warning" />
       </QuickStatRow>
+
+      <StudentRankingPanel ranking={ranking} showHistory={false} />
 
       <ProfesorGruposTable courses={courses} groups={groups} />
       <ProfesorInformesTable reports={reports} />

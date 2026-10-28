@@ -5,6 +5,8 @@ import { ModalInfoBox } from "@/components/ModalActionButton";
 import { QuickStat, QuickStatRow } from "@/components/ActionCenter";
 import { StudentPortalHero } from "@/components/estudiante/StudentPortalHero";
 import { PanelSection } from "@/components/ProfilePanel";
+import { StudentRankingPanel } from "@/components/ranking/StudentRankingPanel";
+import type { RankingPeriodView } from "@/lib/student-ranking";
 import type { StudentReportItem } from "@/lib/student-portal";
 
 type LatestReport = {
@@ -19,11 +21,13 @@ export function EstudiantePanelShell({
   documentId,
   blocked,
   latest,
+  ranking,
 }: {
   firstName: string;
   documentId: string;
   blocked: boolean;
   latest: LatestReport;
+  ranking: RankingPeriodView;
 }) {
   const displayDocument = documentId.toUpperCase();
 
@@ -79,6 +83,8 @@ export function EstudiantePanelShell({
           </p>
         )}
       </PanelSection>
+
+      {!blocked ? <StudentRankingPanel ranking={ranking} showHistory={false} /> : null}
     </div>
   );
 }

@@ -10,6 +10,8 @@ import { Modal } from "@/components/Modal";
 import { ModalActionButton, ModalActionGrid, ModalInfoBox } from "@/components/ModalActionButton";
 import { PanelSection } from "@/components/ProfilePanel";
 import { QuickStat, QuickStatRow } from "@/components/ActionCenter";
+import { StudentRankingPanel } from "@/components/ranking/StudentRankingPanel";
+import type { RankingPeriodView } from "@/lib/student-ranking";
 import { Card } from "@/components/ui";
 
 type Report = {
@@ -39,6 +41,8 @@ export function DirectorPanelShell({
   teacherMap,
   studentCounts,
   stats,
+  ranking,
+  rankingHistory,
 }: {
   firstName: string;
   courses: Course[];
@@ -53,6 +57,8 @@ export function DirectorPanelShell({
     reprobados: number;
     total: number;
   };
+  ranking: RankingPeriodView;
+  rankingHistory: RankingPeriodView[];
 }) {
   const [courseModal, setCourseModal] = useState<Course | null>(null);
   const [reportModal, setReportModal] = useState<Report | null>(null);
@@ -75,6 +81,8 @@ export function DirectorPanelShell({
             tone="accent"
           />
         </QuickStatRow>
+
+        <StudentRankingPanel ranking={ranking} history={rankingHistory} showHistory />
 
         <PanelSection id="grupos" title="Grupos y horarios" accent="primary">
           {!courses.length ? (

@@ -3,6 +3,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { getStudentSession } from "@/lib/student-session";
 import { getStudentPortal, getStudentSubmittedReports } from "@/lib/student-portal";
 import { getLatestReportEntry } from "@/lib/student-academic";
+import { loadRankingForPortal } from "@/lib/load-ranking";
 import { EstudiantePanelShell } from "@/components/panel/EstudiantePanelShell";
 
 export default async function EstudianteHomePage() {
@@ -25,6 +26,7 @@ export default async function EstudianteHomePage() {
   if (!portal) redirect("/estudiante/login");
 
   const firstName = portal.full_name.split(/\s+/)[0] ?? portal.full_name;
+  const { ranking } = await loadRankingForPortal();
 
   return (
     <EstudiantePanelShell
@@ -32,6 +34,7 @@ export default async function EstudianteHomePage() {
       documentId={session.ci}
       blocked={portal.portal_access_enabled === false}
       latest={latest}
+      ranking={ranking}
     />
   );
 }
