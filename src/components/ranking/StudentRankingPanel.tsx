@@ -91,16 +91,16 @@ function RankingList({ entries }: { entries: RankingEntry[] }) {
       <table className="w-full min-w-[280px] text-left text-sm">
         <thead>
           <tr className="border-b border-slate-200">
-            <th className="w-11 py-2.5 pr-1 font-semibold text-[var(--primary-dark)]" scope="col">
+            <th className="w-11 py-2.5 px-2 text-center font-semibold text-[var(--primary-dark)]" scope="col">
               <span className="sr-only">Puesto</span>
             </th>
-            <th className="py-2.5 pr-2 text-xs font-bold uppercase tracking-wide text-[var(--primary-dark)]">
+            <th className="py-2.5 px-3 text-center text-xs font-bold uppercase tracking-wide text-[var(--primary-dark)]">
               Nombre
             </th>
-            <th className="py-2.5 pr-2 text-xs font-bold uppercase tracking-wide text-[var(--primary-dark)]">
+            <th className="py-2.5 px-3 text-center text-xs font-bold uppercase tracking-wide text-[var(--primary-dark)]">
               Nivel
             </th>
-            <th className="py-2.5 text-right text-xs font-bold uppercase tracking-wide text-[var(--primary-dark)]">
+            <th className="py-2.5 px-3 text-center text-xs font-bold uppercase tracking-wide text-[var(--primary-dark)]">
               Promedio
             </th>
           </tr>
@@ -113,16 +113,18 @@ function RankingList({ entries }: { entries: RankingEntry[] }) {
                 entry.rank === 1 ? "bg-[var(--gold-soft)]/50" : ""
               }`}
             >
-              <td className="py-2.5 pr-1 align-middle">
-                <RankBadge rank={entry.rank} />
+              <td className="py-2.5 px-2 text-center align-middle">
+                <span className="inline-flex justify-center">
+                  <RankBadge rank={entry.rank} />
+                </span>
               </td>
-              <td className="py-2.5 pr-2 align-middle font-semibold text-[var(--primary-dark)]">
+              <td className="py-2.5 px-3 text-center align-middle font-semibold text-[var(--primary-dark)]">
                 {entry.fullName}
               </td>
-              <td className="py-2.5 pr-2 align-middle font-medium text-slate-700">
+              <td className="py-2.5 px-3 text-center align-middle font-medium text-slate-700">
                 {String(entry.levelNumber).padStart(2, "0")}
               </td>
-              <td className="py-2.5 text-right align-middle font-bold text-[var(--accent)]">
+              <td className="py-2.5 px-3 text-center align-middle font-bold text-[var(--accent)]">
                 {entry.averagePercent.toFixed(1)}%
               </td>
             </tr>

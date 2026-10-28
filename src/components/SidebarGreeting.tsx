@@ -18,7 +18,14 @@ export function SidebarGreeting({
       <p className="sidebar-greeting-title">¡Hola, {firstName}!</p>
       <div className="mt-2 space-y-1">
         {lines.map((line) => (
-          <p key={line} className="sidebar-greeting-line">
+          <p
+            key={line}
+            className={
+              role === "student"
+                ? "tagline text-center text-[0.8125rem] leading-snug text-white/90"
+                : "sidebar-greeting-line"
+            }
+          >
             {line}
           </p>
         ))}

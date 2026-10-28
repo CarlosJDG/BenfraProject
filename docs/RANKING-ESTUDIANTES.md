@@ -10,17 +10,17 @@ Estado: **en implementación** (aprobado Carlos 28 oct 2026; mockups escritorio/
 
 Bloque visible en el consolidado de **estudiante**, **profesor** y **director**, embebido debajo de **Resumen académico** (estudiante) / zona equivalente del consolidado (profesor/director).
 
-Muestra el **Top 5** según el **promedio general** (todos los `student_level_scores` del CI).
+Muestra el **Top 5 por nivel** (Julio 28 oct 2026): nota del **nivel más alto** con score, no el promedio de todos los niveles.
 
-Por fila: **nombre completo**, **nivel** (nivel más alto con nota), **promedio**.
+Por fila: **nombre completo**, **nivel**, **promedio** (nota de ese nivel).
 
 ---
 
 ## Cálculo
 
-- Promedio de `score_percent` por `ci_normalized`.
-- Solo promedio **≥ 90 y ≤ 100**.
-- Top 5; empate → orden alfabético por nombre.
+- Por estudiante: se toma la nota del **nivel más alto** registrado (Top 5 **por nivel**, no promedio de todos los niveles).
+- Orden: **mayor nota de ese nivel** → empate: nivel más alto → nombre.
+- Solo nota **≥ 90 y ≤ 100**.
 - Medallas: 1 oro, 2 plata, 3 bronce, 4–5 navy.
 
 ---

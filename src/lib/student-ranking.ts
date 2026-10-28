@@ -75,10 +75,11 @@ export function getPublishedYearMonth(date = new Date()): string {
   return `${year}-${padMonth(month - 1)}`;
 }
 
+type LevelScore = { level: number; score: number };
+
 type ScoreBucket = {
   fullName: string;
-  scores: number[];
-  levels: number[];
+  levelScores: LevelScore[];
   firstNames?: string | null;
   paternalSurname?: string | null;
   maternalSurname?: string | null;
@@ -93,13 +94,23 @@ function displayName(bucket: ScoreBucket): string {
   return composed || bucket.fullName;
 }
 
-/** Nivel a mostrar: el más alto con nota registrada. */
-function displayLevel(bucket: ScoreBucket): number {
-  if (!bucket.levels.length) return 1;
-  return Math.max(...bucket.levels);
+/**
+ * Julio: Top 5 por nivel (nota del nivel más alto con score),
+ * no promedio de todos los niveles. Empate → mayor promedio en ese nivel.
+ */
+function pickLevelRanking(bucket: ScoreBucket): { levelNumber: number; averagePercent: number } | null {
+  if (!bucket.levelScores.length) return null;
+  const best = bucket.levelScores.reduce((a, b) => {
+    if (b.level !== a.level) return b.level > a.level ? b : a;
+    return b.score > a.score ? b : a;
+  });
+  return {
+    levelNumber: best.level,
+    averagePercent: Math.round(best.score * 10) / 10,
+  };
 }
 
-/** Promedio general por CI a partir de student_level_scores (+ nombre portal/estudiante). */
+/** Nota por nivel (nivel más alto) a partir de student_level_scores. */
 export async function computeStudentAverages(
   admin: SupabaseClient
 ): Promise<StudentAverageRow[]> {
@@ -123,8 +134,7 @@ export async function computeStudentAverages(
     if (!ci) continue;
     byCi.set(ci, {
       fullName: portal.full_name as string,
-      scores: [],
-      levels: [],
+      levelScores: [],
       firstNames: portal.first_names as string | null,
       paternalSurname: portal.paternal_surname as string | null,
       maternalSurname: portal.maternal_surname as string | null,
@@ -147,8 +157,7 @@ export async function computeStudentAverages(
     }
     byCi.set(ci, {
       fullName: student.full_name as string,
-      scores: [],
-      levels: [],
+      levelScores: [],
       firstNames: student.first_names as string | null,
       paternalSurname: student.paternal_surname as string | null,
       maternalSurname: student.maternal_surname as string | null,
@@ -161,28 +170,27 @@ export async function computeStudentAverages(
     const pct = Number(row.score_percent);
     if (!Number.isFinite(pct)) continue;
     const level = Number(row.level_number);
+    if (!Number.isFinite(level) || level < 1) continue;
     const bucket = byCi.get(ci) ?? {
       fullName: ci,
-      scores: [],
-      levels: [],
+      levelScores: [],
     };
-    bucket.scores.push(Math.max(0, Math.min(100, pct)));
-    if (Number.isFinite(level) && level >= 1) bucket.levels.push(level);
+    bucket.levelScores.push({
+      level,
+      score: Math.max(0, Math.min(100, pct)),
+    });
     byCi.set(ci, bucket);
   }
 
   const result: StudentAverageRow[] = [];
   for (const [ci, bucket] of byCi) {
-    if (!bucket.scores.length) continue;
-    const avg =
-      Math.round(
-        (bucket.scores.reduce((a, b) => a + b, 0) / bucket.scores.length) * 10
-      ) / 10;
+    const picked = pickLevelRanking(bucket);
+    if (!picked) continue;
     result.push({
       ciNormalized: ci,
       fullName: displayName(bucket),
-      levelNumber: displayLevel(bucket),
-      averagePercent: avg,
+      levelNumber: picked.levelNumber,
+      averagePercent: picked.averagePercent,
     });
   }
 
@@ -193,8 +201,8 @@ export function buildTop5FromAverages(averages: StudentAverageRow[]): RankingEnt
   return averages
     .filter((a) => a.averagePercent >= RANKING_MIN_AVERAGE && a.averagePercent <= 100)
     .sort((a, b) => {
+      // Métrica = nota del nivel (no promedio de todos). Empate → nivel más alto, luego nombre.
       if (b.averagePercent !== a.averagePercent) return b.averagePercent - a.averagePercent;
-      // Empate: prioriza nivel más alto, luego nombre
       if (b.levelNumber !== a.levelNumber) return b.levelNumber - a.levelNumber;
       return a.fullName.localeCompare(b.fullName, "es");
     })
