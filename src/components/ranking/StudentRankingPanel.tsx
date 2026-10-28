@@ -89,18 +89,18 @@ function RankingList({ entries }: { entries: RankingEntry[] }) {
   return (
     <div className="overflow-x-auto">
       <table className="w-full min-w-[280px] text-center text-sm">
-        <thead>
+        <thead className="sticky top-0 z-[1] bg-white">
           <tr className="border-b border-slate-200">
-            <th className="w-11 py-2.5 px-2 text-center font-semibold text-[var(--primary-dark)]" scope="col">
+            <th className="w-11 bg-white py-2.5 px-2 text-center font-semibold text-[var(--primary-dark)]" scope="col">
               <span className="sr-only">Puesto</span>
             </th>
-            <th className="py-2.5 px-3 text-center text-xs font-bold uppercase tracking-wide text-[var(--primary-dark)]">
+            <th className="bg-white py-2.5 px-3 text-center text-xs font-bold uppercase tracking-wide text-[var(--primary-dark)]">
               Nombre
             </th>
-            <th className="py-2.5 px-3 text-center text-xs font-bold uppercase tracking-wide text-[var(--primary-dark)]">
+            <th className="bg-white py-2.5 px-3 text-center text-xs font-bold uppercase tracking-wide text-[var(--primary-dark)]">
               Nivel
             </th>
-            <th className="py-2.5 px-3 text-center text-xs font-bold uppercase tracking-wide text-[var(--primary-dark)]">
+            <th className="bg-white py-2.5 px-3 text-center text-xs font-bold uppercase tracking-wide text-[var(--primary-dark)]">
               Promedio
             </th>
           </tr>
@@ -150,8 +150,8 @@ export function StudentRankingPanel({
 
   return (
     <>
-      <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[var(--shadow-sm)]">
-        <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 bg-gradient-to-r from-slate-50 to-white px-4 py-4 sm:px-5">
+      <section className="flex max-h-[min(70vh,36rem)] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[var(--shadow-sm)]">
+        <div className="sticky top-0 z-10 flex shrink-0 flex-wrap items-start justify-between gap-3 border-b border-slate-100 bg-gradient-to-r from-slate-50 to-white px-4 py-4 sm:px-5">
           <div className="flex min-w-0 items-start gap-3">
             <Image
               src="/logo.jpeg"
@@ -184,7 +184,7 @@ export function StudentRankingPanel({
           ) : null}
         </div>
 
-        <div className="px-4 py-4 sm:px-5">
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4 sm:px-5">
           <RankingList entries={ranking.entries} />
         </div>
       </section>
