@@ -305,15 +305,18 @@ async function loadSubmittedScoreRows(admin: SupabaseClient): Promise<SubmittedS
   return rows;
 }
 
-/** Top 10 a partir de notas de informes enviados en un yearMonth (Caracas). */
-export function computeAveragesForSubmittedMonth(
+/**
+ * Snapshot a fin de mes: todas las notas enviadas hasta ese yearMonth (inclusive).
+ * Así el historial puede llenar Top 10 con el récord acumulado, no solo lo del mes.
+ */
+export function computeAveragesAsOfMonth(
   rows: SubmittedScoreRow[],
   yearMonth: string
 ): StudentAverageRow[] {
   const byCi = new Map<string, ScoreBucket>();
 
   for (const row of rows) {
-    if (row.yearMonth !== yearMonth) continue;
+    if (row.yearMonth > yearMonth) continue;
     const bucket =
       byCi.get(row.ci) ??
       ({
@@ -331,7 +334,7 @@ export function computeAveragesForSubmittedMonth(
       bucket.fullName = row.fullName;
     }
 
-    // Si mismo nivel aparece más de una vez en el mes, queda la última envío
+    // Mismo nivel: queda el envío más reciente hasta ese mes
     const existingIdx = bucket.levelScores.findIndex((s) => s.level === row.level);
     if (existingIdx >= 0) {
       const prev = bucket.levelScores[existingIdx];
@@ -418,24 +421,22 @@ export async function publishRankingPeriod(
 }
 
 /**
- * Publica un mes usando solo informes enviados en ese mes (historial real).
- * Si no hay envíos ese mes, no crea periodo vacío.
+ * Publica un mes con snapshot acumulado a fin de ese mes (informes hasta esa fecha).
  */
 export async function publishRankingPeriodFromReports(
   admin: SupabaseClient,
   yearMonth: string,
   allSubmitted: SubmittedScoreRow[]
 ): Promise<RankingPeriodView | null> {
-  const averages = computeAveragesForSubmittedMonth(allSubmitted, yearMonth);
+  const averages = computeAveragesAsOfMonth(allSubmitted, yearMonth);
   if (!averages.length) return null;
-  const top5 = buildTop5FromAverages(averages);
-  if (!top5.length) return null;
-  return savePeriod(admin, yearMonth, top5);
+  const topN = buildTop5FromAverages(averages);
+  if (!topN.length) return null;
+  return savePeriod(admin, yearMonth, topN);
 }
 
 /**
- * Construye snapshots de todos los meses con informes enviados
- * hasta el mes publicado vigente (inclusive).
+ * Reconstruye TODO el historial (borra snapshots previos y regenera Top 10).
  */
 export async function ensureRankingHistoryBackfill(
   admin: SupabaseClient,
@@ -447,13 +448,17 @@ export async function ensureRankingHistoryBackfill(
     .filter((ym) => ym <= published)
     .sort();
 
+  // Limpia snapshots viejos (p. ej. Top 5) para forzar Top 10
+  await admin.from("ranking_entries").delete().neq("year_month", "");
+  await admin.from("ranking_periods").delete().neq("year_month", "");
+
   const built: string[] = [];
   for (const ym of months) {
     const view = await publishRankingPeriodFromReports(admin, ym, submitted);
     if (view) built.push(ym);
   }
 
-  // Mes vigente: también refresca con récord académico actual (por si faltan syncs)
+  // Mes vigente: también con récord académico actual
   await publishRankingPeriod(admin, published);
   if (!built.includes(published)) built.push(published);
 
