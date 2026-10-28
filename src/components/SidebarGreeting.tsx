@@ -21,9 +21,7 @@ export function SidebarGreeting({
           <p
             key={line}
             className={
-              role === "student"
-                ? "tagline text-center text-[0.8125rem] leading-snug text-white/90"
-                : "sidebar-greeting-line"
+              role === "student" ? "tagline text-center" : "sidebar-greeting-line"
             }
           >
             {line}

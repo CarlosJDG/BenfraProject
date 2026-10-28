@@ -88,7 +88,7 @@ function RankingList({ entries }: { entries: RankingEntry[] }) {
 
   return (
     <div className="overflow-x-auto">
-      <table className="w-full min-w-[280px] text-left text-sm">
+      <table className="w-full min-w-[280px] text-center text-sm">
         <thead>
           <tr className="border-b border-slate-200">
             <th className="w-11 py-2.5 px-2 text-center font-semibold text-[var(--primary-dark)]" scope="col">

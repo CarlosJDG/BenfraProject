@@ -71,6 +71,14 @@ body {
   color: white;
 }
 
+/* Tagline cursiva legible sobre el sidebar navy (no usar --primary oscuro). */
+.sidebar-greeting-block .tagline {
+  font-family: var(--font-script), "Segoe Script", cursive;
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  color: rgb(255 255 255 / 0.92);
+}
+
 .sidebar-datetime-chip {
   margin-top: 0.625rem;
   margin-left: auto;
