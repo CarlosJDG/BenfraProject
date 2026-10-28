@@ -194,6 +194,8 @@ export function buildTop5FromAverages(averages: StudentAverageRow[]): RankingEnt
     .filter((a) => a.averagePercent >= RANKING_MIN_AVERAGE && a.averagePercent <= 100)
     .sort((a, b) => {
       if (b.averagePercent !== a.averagePercent) return b.averagePercent - a.averagePercent;
+      // Empate: prioriza nivel más alto, luego nombre
+      if (b.levelNumber !== a.levelNumber) return b.levelNumber - a.levelNumber;
       return a.fullName.localeCompare(b.fullName, "es");
     })
     .slice(0, RANKING_TOP_N)
@@ -273,20 +275,21 @@ async function loadPeriod(
 }
 
 /**
- * Ranking publicado para mostrar hoy.
- * Si no hay snapshot, lo calcula y publica (lazy) para no dejar el bloque vacío.
+ * Ranking del mes publicado (mes anterior en Caracas).
+ * Recalcula y guarda snapshot al cargar para reflejar notas actuales;
+ * el cron del día 1 sigue siendo la publicación oficial del periodo.
  */
 export async function getCurrentPublishedRanking(
   admin: SupabaseClient,
   now = new Date()
 ): Promise<RankingPeriodView> {
   const yearMonth = getPublishedYearMonth(now);
-  const existing = await loadPeriod(admin, yearMonth);
-  if (existing) return existing;
 
   try {
     return await publishRankingPeriod(admin, yearMonth);
   } catch {
+    const existing = await loadPeriod(admin, yearMonth);
+    if (existing) return existing;
     const averages = await computeStudentAverages(admin);
     const top5 = buildTop5FromAverages(averages);
     return {

@@ -5,40 +5,71 @@ import { useState } from "react";
 import { Modal } from "@/components/Modal";
 import type { RankingEntry, RankingPeriodView } from "@/lib/student-ranking";
 
+/** Medallas estilo mockup aprobado (oro / plata / bronce / navy). */
 function RankBadge({ rank }: { rank: number }) {
   if (rank === 1) {
     return (
-      <span
-        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-b from-[#f5d76e] to-[#d4a843] text-sm font-bold text-[#0f2440] shadow-sm"
-        aria-label="Puesto 1"
-      >
-        1
+      <span className="relative inline-flex h-10 w-9 shrink-0 items-center justify-center" aria-label="Puesto 1">
+        <svg viewBox="0 0 36 40" className="h-10 w-9 drop-shadow-sm" aria-hidden>
+          <path d="M10 2h6l2 10H8L10 2z" fill="#c9a227" />
+          <path d="M20 2h6l-2 10h-6L20 2z" fill="#1e3a5f" />
+          <circle cx="18" cy="24" r="12" fill="url(#rkGold)" stroke="#b8860b" strokeWidth="1.5" />
+          <text x="18" y="28" textAnchor="middle" fontSize="11" fontWeight="700" fill="#0f2440">
+            1
+          </text>
+          <defs>
+            <linearGradient id="rkGold" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#ffe08a" />
+              <stop offset="100%" stopColor="#d4a843" />
+            </linearGradient>
+          </defs>
+        </svg>
       </span>
     );
   }
   if (rank === 2) {
     return (
-      <span
-        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-b from-slate-200 to-slate-400 text-sm font-bold text-slate-800 shadow-sm"
-        aria-label="Puesto 2"
-      >
-        2
+      <span className="relative inline-flex h-10 w-9 shrink-0 items-center justify-center" aria-label="Puesto 2">
+        <svg viewBox="0 0 36 40" className="h-10 w-9 drop-shadow-sm" aria-hidden>
+          <path d="M10 2h6l2 10H8L10 2z" fill="#94a3b8" />
+          <path d="M20 2h6l-2 10h-6L20 2z" fill="#64748b" />
+          <circle cx="18" cy="24" r="12" fill="url(#rkSilver)" stroke="#64748b" strokeWidth="1.5" />
+          <text x="18" y="28" textAnchor="middle" fontSize="11" fontWeight="700" fill="#1e293b">
+            2
+          </text>
+          <defs>
+            <linearGradient id="rkSilver" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#f1f5f9" />
+              <stop offset="100%" stopColor="#94a3b8" />
+            </linearGradient>
+          </defs>
+        </svg>
       </span>
     );
   }
   if (rank === 3) {
     return (
-      <span
-        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-b from-amber-600 to-amber-800 text-sm font-bold text-white shadow-sm"
-        aria-label="Puesto 3"
-      >
-        3
+      <span className="relative inline-flex h-10 w-9 shrink-0 items-center justify-center" aria-label="Puesto 3">
+        <svg viewBox="0 0 36 40" className="h-10 w-9 drop-shadow-sm" aria-hidden>
+          <path d="M10 2h6l2 10H8L10 2z" fill="#b45309" />
+          <path d="M20 2h6l-2 10h-6L20 2z" fill="#78350f" />
+          <circle cx="18" cy="24" r="12" fill="url(#rkBronze)" stroke="#92400e" strokeWidth="1.5" />
+          <text x="18" y="28" textAnchor="middle" fontSize="11" fontWeight="700" fill="#fff">
+            3
+          </text>
+          <defs>
+            <linearGradient id="rkBronze" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#fdba74" />
+              <stop offset="100%" stopColor="#c2410c" />
+            </linearGradient>
+          </defs>
+        </svg>
       </span>
     );
   }
   return (
     <span
-      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--primary)] text-sm font-bold text-white shadow-sm"
+      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--primary)] text-sm font-bold text-white shadow-sm ring-2 ring-[var(--primary)]/20"
       aria-label={`Puesto ${rank}`}
     >
       {rank}
@@ -59,28 +90,36 @@ function RankingList({ entries }: { entries: RankingEntry[] }) {
     <div className="overflow-x-auto">
       <table className="w-full min-w-[280px] text-left text-sm">
         <thead>
-          <tr className="border-b border-slate-100 text-xs uppercase tracking-wide text-slate-400">
-            <th className="w-12 py-2 pr-2 font-semibold">#</th>
-            <th className="py-2 pr-2 font-semibold">Nombre</th>
-            <th className="py-2 pr-2 font-semibold">Nivel</th>
-            <th className="py-2 text-right font-semibold">Promedio</th>
+          <tr className="border-b border-slate-200">
+            <th className="w-11 py-2.5 pr-1 font-semibold text-[var(--primary-dark)]" scope="col">
+              <span className="sr-only">Puesto</span>
+            </th>
+            <th className="py-2.5 pr-2 text-xs font-bold uppercase tracking-wide text-[var(--primary-dark)]">
+              Nombre
+            </th>
+            <th className="py-2.5 pr-2 text-xs font-bold uppercase tracking-wide text-[var(--primary-dark)]">
+              Nivel
+            </th>
+            <th className="py-2.5 text-right text-xs font-bold uppercase tracking-wide text-[var(--primary-dark)]">
+              Promedio
+            </th>
           </tr>
         </thead>
         <tbody>
           {entries.map((entry) => (
             <tr
               key={`${entry.rank}-${entry.ciNormalized}`}
-              className={`border-b border-slate-50 last:border-0 ${
-                entry.rank === 1 ? "bg-[var(--gold-soft)]/40" : ""
+              className={`border-b border-slate-100 last:border-0 ${
+                entry.rank === 1 ? "bg-[var(--gold-soft)]/50" : ""
               }`}
             >
-              <td className="py-2.5 pr-2 align-middle">
+              <td className="py-2.5 pr-1 align-middle">
                 <RankBadge rank={entry.rank} />
               </td>
               <td className="py-2.5 pr-2 align-middle font-semibold text-[var(--primary-dark)]">
                 {entry.fullName}
               </td>
-              <td className="py-2.5 pr-2 align-middle text-slate-600">
+              <td className="py-2.5 pr-2 align-middle font-medium text-slate-700">
                 {String(entry.levelNumber).padStart(2, "0")}
               </td>
               <td className="py-2.5 text-right align-middle font-bold text-[var(--accent)]">
@@ -128,7 +167,7 @@ export function StudentRankingPanel({
                   Top 5
                 </span>
               </div>
-              <p className="mt-1 text-sm text-slate-500">{ranking.label}</p>
+              <p className="mt-1 text-sm font-medium text-slate-600">{ranking.label}</p>
             </div>
           </div>
 
