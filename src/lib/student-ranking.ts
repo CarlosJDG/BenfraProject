@@ -193,7 +193,7 @@ export async function computeStudentAverages(
   const byCi = await loadNameMaps(admin);
   const { data: scores } = await admin
     .from("student_level_scores")
-    .select("ci_normalized, score_percent, level_number")
+    .select("ci_normalized, score_percent, level_number, display_level")
     .not("score_percent", "is", null);
 
   for (const row of scores ?? []) {
@@ -201,7 +201,7 @@ export async function computeStudentAverages(
     if (!ci) continue;
     const pct = Number(row.score_percent);
     if (!Number.isFinite(pct)) continue;
-    const level = Number(row.level_number);
+    const level = Number(row.level_number ?? row.display_level);
     if (!Number.isFinite(level) || level < 1) continue;
     const bucket = byCi.get(ci) ?? emptyBucket(ci);
     bucket.levelScores.push({
@@ -326,7 +326,7 @@ async function loadSubmittedScoreRows(admin: SupabaseClient): Promise<SubmittedS
   const nameMap = await loadNameMaps(admin);
   const { data: scores } = await admin
     .from("student_level_scores")
-    .select("ci_normalized, score_percent, level_number, created_at, updated_at")
+    .select("ci_normalized, score_percent, level_number, display_level, created_at, updated_at")
     .not("score_percent", "is", null);
 
   for (const row of scores ?? []) {
@@ -334,7 +334,7 @@ async function loadSubmittedScoreRows(admin: SupabaseClient): Promise<SubmittedS
     if (!ci) continue;
     const pct = Number(row.score_percent);
     if (!Number.isFinite(pct)) continue;
-    const level = Number(row.level_number);
+    const level = Number(row.level_number ?? row.display_level);
     if (!Number.isFinite(level) || level < 1) continue;
     const at = (row.created_at as string) || (row.updated_at as string);
     if (!at) continue;
@@ -594,14 +594,30 @@ export async function getCurrentPublishedRanking(
   }
 }
 
+function padEntriesToTopN(
+  entries: RankingEntry[],
+  fallback: RankingEntry[]
+): RankingEntry[] {
+  if (entries.length >= RANKING_TOP_N) {
+    return entries.slice(0, RANKING_TOP_N).map((e, i) => ({ ...e, rank: i + 1 }));
+  }
+  const taken = new Set(entries.map((e) => e.ciNormalized));
+  const extras = fallback.filter((e) => !taken.has(e.ciNormalized));
+  return [...entries, ...extras]
+    .slice(0, RANKING_TOP_N)
+    .map((e, i) => ({ ...e, rank: i + 1 }));
+}
+
 export async function getRankingHistory(
   admin: SupabaseClient,
   limit = 24
 ): Promise<RankingPeriodView[]> {
+  const currentTop = buildTop5FromAverages(await computeStudentAverages(admin));
+
   try {
     await ensureRankingHistoryBackfill(admin);
   } catch {
-    // Si falla el backfill, igual intentamos leer lo ya guardado
+    // Si falla el backfill, igual intentamos leer / completar lo guardado
   }
 
   const { data: periods } = await admin
@@ -610,12 +626,22 @@ export async function getRankingHistory(
     .order("year_month", { ascending: false })
     .limit(limit);
 
-  if (!periods?.length) return [];
+  if (!periods?.length) {
+    // Al menos el mes vigente con Top 10 actual
+    const ym = getPublishedYearMonth();
+    const view = await savePeriod(admin, ym, currentTop);
+    return [view];
+  }
 
   const result: RankingPeriodView[] = [];
   for (const p of periods) {
     const loaded = await loadPeriod(admin, p.year_month as string);
-    if (loaded) result.push(loaded);
+    if (!loaded) continue;
+    const padded = padEntriesToTopN(loaded.entries, currentTop);
+    if (padded.length !== loaded.entries.length) {
+      await savePeriod(admin, loaded.yearMonth, padded);
+    }
+    result.push({ ...loaded, entries: padded });
   }
   return result;
 }

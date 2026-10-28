@@ -3,7 +3,11 @@
 import Image from "next/image";
 import { useState } from "react";
 import { Modal } from "@/components/Modal";
-import type { RankingEntry, RankingPeriodView } from "@/lib/student-ranking";
+import {
+  RANKING_TOP_N,
+  type RankingEntry,
+  type RankingPeriodView,
+} from "@/lib/student-ranking";
 
 /** Medallas estilo mockup aprobado (oro / plata / bronce / navy). */
 function RankBadge({ rank }: { rank: number }) {
@@ -146,7 +150,9 @@ export function StudentRankingPanel({
   showHistory?: boolean;
 }) {
   const [openHistory, setOpenHistory] = useState(false);
-  const historyItems = history.filter((h) => h.yearMonth !== ranking.yearMonth);
+  const historyItems = (history.length ? history : [ranking])
+    .slice()
+    .sort((a, b) => b.yearMonth.localeCompare(a.yearMonth));
 
   return (
     <>
@@ -166,7 +172,7 @@ export function StudentRankingPanel({
                   Ranking de estudiantes
                 </h2>
                 <span className="rounded-full bg-[var(--gold)] px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wide text-[var(--primary-dark)]">
-                  Top 10
+                  Top {RANKING_TOP_N}
                 </span>
               </div>
               <p className="mt-1 text-sm font-medium text-slate-600">{ranking.label}</p>
@@ -194,25 +200,23 @@ export function StudentRankingPanel({
           open={openHistory}
           onClose={() => setOpenHistory(false)}
           title="Historial de rankings"
-          subtitle="Top 10 por nivel · historial acumulado a fin de cada mes"
-          size="lg"
+          subtitle={`Top ${RANKING_TOP_N} por nivel · historial acumulado a fin de cada mes`}
+          size="2xl"
           accent="navy"
         >
-          {!historyItems.length ? (
-            <p className="text-sm text-slate-600">
-              Todavía no hay periodos anteriores publicados. El ranking actual (
-              {ranking.label}) es el único snapshot disponible.
-            </p>
-          ) : (
-            <div className="space-y-5">
-              {historyItems.map((period) => (
-                <div key={period.yearMonth}>
-                  <p className="mb-2 text-sm font-bold text-[var(--accent)]">{period.label}</p>
-                  <RankingList entries={period.entries} />
-                </div>
-              ))}
-            </div>
-          )}
+          <div className="max-h-[min(70vh,36rem)] space-y-6 overflow-y-auto overscroll-contain pr-1">
+            {historyItems.map((period) => (
+              <div key={period.yearMonth}>
+                <p className="mb-2 text-sm font-bold text-[var(--accent)]">
+                  {period.label}
+                  <span className="ml-2 font-medium text-slate-500">
+                    ({period.entries.length} de {RANKING_TOP_N})
+                  </span>
+                </p>
+                <RankingList entries={period.entries} />
+              </div>
+            ))}
+          </div>
         </Modal>
       ) : null}
     </>
