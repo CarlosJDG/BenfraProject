@@ -200,7 +200,8 @@ export function StudentRankingPanel({
         >
           {!historyItems.length ? (
             <p className="text-sm text-slate-600">
-              Todavía no hay periodos anteriores publicados.
+              Todavía no hay periodos anteriores publicados. El ranking actual (
+              {ranking.label}) es el único snapshot disponible.
             </p>
           ) : (
             <div className="space-y-5">
