@@ -31,6 +31,12 @@ Por fila: **nombre completo**, **nivel**, **promedio** (nota de ese nivel).
 - Periodo mostrado = **mes anterior** (ej. 28 oct → Septiembre 2026).
 - Etiqueta: **`Septiembre 2026`** (nunca “Septiembre 26”, ni “Cierre mensual” como título).
 
+### Historial (director)
+
+- Se **reconstruye** desde `reports` + `report_entries` enviados (`submitted_at`), agrupados por mes Caracas.
+- Cada mes con calificaciones genera un snapshot Top 5 en `ranking_periods` / `ranking_entries`.
+- Al abrir el portal director (o el historial) se hace backfill automático de meses faltantes.
+
 ---
 
 ## Permisos

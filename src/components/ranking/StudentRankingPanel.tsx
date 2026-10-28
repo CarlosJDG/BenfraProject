@@ -194,7 +194,7 @@ export function StudentRankingPanel({
           open={openHistory}
           onClose={() => setOpenHistory(false)}
           title="Historial de rankings"
-          subtitle="Top 5 por promedio general · periodos publicados"
+          subtitle="Top 5 por nivel · meses reconstruidos desde informes enviados"
           size="lg"
           accent="navy"
         >

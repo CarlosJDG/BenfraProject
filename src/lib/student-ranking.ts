@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { composeFullName } from "@/lib/person-name";
+import { normalizeDocumentId } from "@/lib/identity";
 
 export const RANKING_MIN_AVERAGE = 90;
 export const RANKING_TOP_N = 5;
@@ -65,6 +66,12 @@ export function getCaracasYearMonth(date = new Date()): { year: number; month: n
   return { year, month };
 }
 
+export function toCaracasYearMonth(date: Date | string): string {
+  const d = typeof date === "string" ? new Date(date) : date;
+  const { year, month } = getCaracasYearMonth(d);
+  return `${year}-${padMonth(month)}`;
+}
+
 /**
  * Periodo publicado: siempre el mes calendario anterior (en Caracas).
  * Ej. 28 oct 2026 → 2026-09; 1 nov 2026 00:00 → 2026-10.
@@ -75,7 +82,7 @@ export function getPublishedYearMonth(date = new Date()): string {
   return `${year}-${padMonth(month - 1)}`;
 }
 
-type LevelScore = { level: number; score: number };
+type LevelScore = { level: number; score: number; at?: string };
 
 type ScoreBucket = {
   fullName: string;
@@ -84,6 +91,10 @@ type ScoreBucket = {
   paternalSurname?: string | null;
   maternalSurname?: string | null;
 };
+
+function emptyBucket(fullName: string): ScoreBucket {
+  return { fullName, levelScores: [] };
+}
 
 function displayName(bucket: ScoreBucket): string {
   const composed = composeFullName({
@@ -96,9 +107,11 @@ function displayName(bucket: ScoreBucket): string {
 
 /**
  * Julio: Top 5 por nivel (nota del nivel más alto con score),
- * no promedio de todos los niveles. Empate → mayor promedio en ese nivel.
+ * no promedio de todos los niveles.
  */
-function pickLevelRanking(bucket: ScoreBucket): { levelNumber: number; averagePercent: number } | null {
+function pickLevelRanking(
+  bucket: ScoreBucket
+): { levelNumber: number; averagePercent: number } | null {
   if (!bucket.levelScores.length) return null;
   const best = bucket.levelScores.reduce((a, b) => {
     if (b.level !== a.level) return b.level > a.level ? b : a;
@@ -110,15 +123,23 @@ function pickLevelRanking(bucket: ScoreBucket): { levelNumber: number; averagePe
   };
 }
 
-/** Nota por nivel (nivel más alto) a partir de student_level_scores. */
-export async function computeStudentAverages(
-  admin: SupabaseClient
-): Promise<StudentAverageRow[]> {
-  const [{ data: scores }, { data: portals }, { data: students }] = await Promise.all([
-    admin
-      .from("student_level_scores")
-      .select("ci_normalized, score_percent, level_number")
-      .not("score_percent", "is", null),
+function rowsFromBuckets(byCi: Map<string, ScoreBucket>): StudentAverageRow[] {
+  const result: StudentAverageRow[] = [];
+  for (const [ci, bucket] of byCi) {
+    const picked = pickLevelRanking(bucket);
+    if (!picked) continue;
+    result.push({
+      ciNormalized: ci,
+      fullName: displayName(bucket),
+      levelNumber: picked.levelNumber,
+      averagePercent: picked.averagePercent,
+    });
+  }
+  return result;
+}
+
+async function loadNameMaps(admin: SupabaseClient) {
+  const [{ data: portals }, { data: students }] = await Promise.all([
     admin
       .from("student_portal")
       .select("ci_normalized, full_name, first_names, paternal_surname, maternal_surname"),
@@ -142,9 +163,7 @@ export async function computeStudentAverages(
   }
 
   for (const student of students ?? []) {
-    const raw = (student.ci as string | null)?.trim();
-    if (!raw) continue;
-    const ci = raw.toUpperCase().replace(/[^0-9A-Z]/g, "");
+    const ci = normalizeDocumentId((student.ci as string | null) ?? "");
     if (!ci) continue;
     const existing = byCi.get(ci);
     if (existing) {
@@ -164,6 +183,19 @@ export async function computeStudentAverages(
     });
   }
 
+  return byCi;
+}
+
+/** Snapshot actual (récord académico) — para el mes publicado vigente. */
+export async function computeStudentAverages(
+  admin: SupabaseClient
+): Promise<StudentAverageRow[]> {
+  const byCi = await loadNameMaps(admin);
+  const { data: scores } = await admin
+    .from("student_level_scores")
+    .select("ci_normalized, score_percent, level_number")
+    .not("score_percent", "is", null);
+
   for (const row of scores ?? []) {
     const ci = (row.ci_normalized as string)?.trim();
     if (!ci) continue;
@@ -171,10 +203,7 @@ export async function computeStudentAverages(
     if (!Number.isFinite(pct)) continue;
     const level = Number(row.level_number);
     if (!Number.isFinite(level) || level < 1) continue;
-    const bucket = byCi.get(ci) ?? {
-      fullName: ci,
-      levelScores: [],
-    };
+    const bucket = byCi.get(ci) ?? emptyBucket(ci);
     bucket.levelScores.push({
       level,
       score: Math.max(0, Math.min(100, pct)),
@@ -182,26 +211,154 @@ export async function computeStudentAverages(
     byCi.set(ci, bucket);
   }
 
-  const result: StudentAverageRow[] = [];
-  for (const [ci, bucket] of byCi) {
-    const picked = pickLevelRanking(bucket);
-    if (!picked) continue;
-    result.push({
-      ciNormalized: ci,
-      fullName: displayName(bucket),
-      levelNumber: picked.levelNumber,
-      averagePercent: picked.averagePercent,
-    });
+  return rowsFromBuckets(byCi);
+}
+
+type SubmittedScoreRow = {
+  yearMonth: string;
+  ci: string;
+  fullName: string;
+  firstNames: string | null;
+  paternalSurname: string | null;
+  maternalSurname: string | null;
+  level: number;
+  score: number;
+  submittedAt: string;
+};
+
+/**
+ * Notas históricas desde informes enviados (fuente confiable por mes).
+ */
+async function loadSubmittedScoreRows(admin: SupabaseClient): Promise<SubmittedScoreRow[]> {
+  const { data: reports } = await admin
+    .from("reports")
+    .select(
+      `
+      level_number,
+      submitted_at,
+      status,
+      report_entries (
+        level_score_percent,
+        students (
+          ci,
+          full_name,
+          first_names,
+          paternal_surname,
+          maternal_surname
+        )
+      )
+    `
+    )
+    .eq("status", "submitted")
+    .not("submitted_at", "is", null);
+
+  const rows: SubmittedScoreRow[] = [];
+
+  for (const report of reports ?? []) {
+    const submittedAt = report.submitted_at as string | null;
+    if (!submittedAt) continue;
+    const level = Number(report.level_number);
+    if (!Number.isFinite(level) || level < 1) continue;
+    const yearMonth = toCaracasYearMonth(submittedAt);
+    const entries = (report.report_entries ?? []) as Array<{
+      level_score_percent: number | null;
+      students:
+        | {
+            ci: string | null;
+            full_name: string;
+            first_names: string | null;
+            paternal_surname: string | null;
+            maternal_surname: string | null;
+          }
+        | Array<{
+            ci: string | null;
+            full_name: string;
+            first_names: string | null;
+            paternal_surname: string | null;
+            maternal_surname: string | null;
+          }>
+        | null;
+    }>;
+
+    for (const entry of entries) {
+      if (entry.level_score_percent == null) continue;
+      const pct = Number(entry.level_score_percent);
+      if (!Number.isFinite(pct)) continue;
+      const studentRaw = entry.students;
+      const student = Array.isArray(studentRaw) ? studentRaw[0] : studentRaw;
+      const ci = normalizeDocumentId(student?.ci ?? "");
+      if (!ci) continue;
+      rows.push({
+        yearMonth,
+        ci,
+        fullName: student?.full_name ?? ci,
+        firstNames: student?.first_names ?? null,
+        paternalSurname: student?.paternal_surname ?? null,
+        maternalSurname: student?.maternal_surname ?? null,
+        level,
+        score: Math.max(0, Math.min(100, pct)),
+        submittedAt,
+      });
+    }
   }
 
-  return result;
+  return rows;
+}
+
+/** Top 5 a partir de notas de informes enviados en un yearMonth (Caracas). */
+export function computeAveragesForSubmittedMonth(
+  rows: SubmittedScoreRow[],
+  yearMonth: string
+): StudentAverageRow[] {
+  const byCi = new Map<string, ScoreBucket>();
+
+  for (const row of rows) {
+    if (row.yearMonth !== yearMonth) continue;
+    const bucket =
+      byCi.get(row.ci) ??
+      ({
+        fullName: row.fullName,
+        levelScores: [],
+        firstNames: row.firstNames,
+        paternalSurname: row.paternalSurname,
+        maternalSurname: row.maternalSurname,
+      } satisfies ScoreBucket);
+
+    if (!bucket.firstNames && row.firstNames) {
+      bucket.firstNames = row.firstNames;
+      bucket.paternalSurname = row.paternalSurname;
+      bucket.maternalSurname = row.maternalSurname;
+      bucket.fullName = row.fullName;
+    }
+
+    // Si mismo nivel aparece más de una vez en el mes, queda la última envío
+    const existingIdx = bucket.levelScores.findIndex((s) => s.level === row.level);
+    if (existingIdx >= 0) {
+      const prev = bucket.levelScores[existingIdx];
+      if (!prev.at || row.submittedAt >= prev.at) {
+        bucket.levelScores[existingIdx] = {
+          level: row.level,
+          score: row.score,
+          at: row.submittedAt,
+        };
+      }
+    } else {
+      bucket.levelScores.push({
+        level: row.level,
+        score: row.score,
+        at: row.submittedAt,
+      });
+    }
+    byCi.set(row.ci, bucket);
+  }
+
+  return rowsFromBuckets(byCi);
 }
 
 export function buildTop5FromAverages(averages: StudentAverageRow[]): RankingEntry[] {
   return averages
     .filter((a) => a.averagePercent >= RANKING_MIN_AVERAGE && a.averagePercent <= 100)
     .sort((a, b) => {
-      // Métrica = nota del nivel (no promedio de todos). Empate → nivel más alto, luego nombre.
       if (b.averagePercent !== a.averagePercent) return b.averagePercent - a.averagePercent;
       if (b.levelNumber !== a.levelNumber) return b.levelNumber - a.levelNumber;
       return a.fullName.localeCompare(b.fullName, "es");
@@ -216,13 +373,12 @@ export function buildTop5FromAverages(averages: StudentAverageRow[]): RankingEnt
     }));
 }
 
-export async function publishRankingPeriod(
+async function savePeriod(
   admin: SupabaseClient,
-  yearMonth: string
+  yearMonth: string,
+  top5: RankingEntry[]
 ): Promise<RankingPeriodView> {
   const label = formatRankingPeriodLabel(yearMonth);
-  const averages = await computeStudentAverages(admin);
-  const top5 = buildTop5FromAverages(averages);
 
   await admin.from("ranking_periods").upsert(
     {
@@ -249,6 +405,59 @@ export async function publishRankingPeriod(
   }
 
   return { yearMonth, label, entries: top5 };
+}
+
+export async function publishRankingPeriod(
+  admin: SupabaseClient,
+  yearMonth: string,
+  averages?: StudentAverageRow[]
+): Promise<RankingPeriodView> {
+  const rows = averages ?? (await computeStudentAverages(admin));
+  const top5 = buildTop5FromAverages(rows);
+  return savePeriod(admin, yearMonth, top5);
+}
+
+/**
+ * Publica un mes usando solo informes enviados en ese mes (historial real).
+ * Si no hay envíos ese mes, no crea periodo vacío.
+ */
+export async function publishRankingPeriodFromReports(
+  admin: SupabaseClient,
+  yearMonth: string,
+  allSubmitted: SubmittedScoreRow[]
+): Promise<RankingPeriodView | null> {
+  const averages = computeAveragesForSubmittedMonth(allSubmitted, yearMonth);
+  if (!averages.length) return null;
+  const top5 = buildTop5FromAverages(averages);
+  if (!top5.length) return null;
+  return savePeriod(admin, yearMonth, top5);
+}
+
+/**
+ * Construye snapshots de todos los meses con informes enviados
+ * hasta el mes publicado vigente (inclusive).
+ */
+export async function ensureRankingHistoryBackfill(
+  admin: SupabaseClient,
+  now = new Date()
+): Promise<string[]> {
+  const published = getPublishedYearMonth(now);
+  const submitted = await loadSubmittedScoreRows(admin);
+  const months = [...new Set(submitted.map((r) => r.yearMonth))]
+    .filter((ym) => ym <= published)
+    .sort();
+
+  const built: string[] = [];
+  for (const ym of months) {
+    const view = await publishRankingPeriodFromReports(admin, ym, submitted);
+    if (view) built.push(ym);
+  }
+
+  // Mes vigente: también refresca con récord académico actual (por si faltan syncs)
+  await publishRankingPeriod(admin, published);
+  if (!built.includes(published)) built.push(published);
+
+  return built;
 }
 
 async function loadPeriod(
@@ -284,8 +493,6 @@ async function loadPeriod(
 
 /**
  * Ranking del mes publicado (mes anterior en Caracas).
- * Recalcula y guarda snapshot al cargar para reflejar notas actuales;
- * el cron del día 1 sigue siendo la publicación oficial del periodo.
  */
 export async function getCurrentPublishedRanking(
   admin: SupabaseClient,
@@ -312,6 +519,12 @@ export async function getRankingHistory(
   admin: SupabaseClient,
   limit = 24
 ): Promise<RankingPeriodView[]> {
+  try {
+    await ensureRankingHistoryBackfill(admin);
+  } catch {
+    // Si falla el backfill, igual intentamos leer lo ya guardado
+  }
+
   const { data: periods } = await admin
     .from("ranking_periods")
     .select("year_month, label")
