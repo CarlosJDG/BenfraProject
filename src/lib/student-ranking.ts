@@ -226,14 +226,45 @@ type SubmittedScoreRow = {
   submittedAt: string;
 };
 
+type ReportEmbed = {
+  level_number: number;
+  submitted_at: string | null;
+  status: string;
+  report_entries: Array<{
+    level_score_percent: number | null;
+    students:
+      | {
+          ci: string | null;
+          full_name: string;
+          first_names: string | null;
+          paternal_surname: string | null;
+          maternal_surname: string | null;
+        }
+      | Array<{
+          ci: string | null;
+          full_name: string;
+          first_names: string | null;
+          paternal_surname: string | null;
+          maternal_surname: string | null;
+        }>
+      | null;
+  }> | null;
+};
+
 /**
- * Notas históricas desde informes enviados (fuente confiable por mes).
+ * Notas históricas: informes enviados + récord académico (created_at),
+ * para poder completar Top 10 en el historial.
  */
 async function loadSubmittedScoreRows(admin: SupabaseClient): Promise<SubmittedScoreRow[]> {
-  const { data: reports } = await admin
-    .from("reports")
-    .select(
-      `
+  const rows: SubmittedScoreRow[] = [];
+  const pageSize = 500;
+  let from = 0;
+
+  for (;;) {
+    const { data: reports, error } = await admin
+      .from("reports")
+      .select(
+        `
       level_number,
       submitted_at,
       status,
@@ -248,58 +279,77 @@ async function loadSubmittedScoreRows(admin: SupabaseClient): Promise<SubmittedS
         )
       )
     `
-    )
-    .eq("status", "submitted")
-    .not("submitted_at", "is", null);
+      )
+      .eq("status", "submitted")
+      .not("submitted_at", "is", null)
+      .order("submitted_at", { ascending: true })
+      .range(from, from + pageSize - 1);
 
-  const rows: SubmittedScoreRow[] = [];
+    if (error) break;
+    const batch = (reports ?? []) as ReportEmbed[];
+    if (!batch.length) break;
 
-  for (const report of reports ?? []) {
-    const submittedAt = report.submitted_at as string | null;
-    if (!submittedAt) continue;
-    const level = Number(report.level_number);
-    if (!Number.isFinite(level) || level < 1) continue;
-    const yearMonth = toCaracasYearMonth(submittedAt);
-    const entries = (report.report_entries ?? []) as Array<{
-      level_score_percent: number | null;
-      students:
-        | {
-            ci: string | null;
-            full_name: string;
-            first_names: string | null;
-            paternal_surname: string | null;
-            maternal_surname: string | null;
-          }
-        | Array<{
-            ci: string | null;
-            full_name: string;
-            first_names: string | null;
-            paternal_surname: string | null;
-            maternal_surname: string | null;
-          }>
-        | null;
-    }>;
+    for (const report of batch) {
+      const submittedAt = report.submitted_at;
+      if (!submittedAt) continue;
+      const level = Number(report.level_number);
+      if (!Number.isFinite(level) || level < 1) continue;
+      const yearMonth = toCaracasYearMonth(submittedAt);
 
-    for (const entry of entries) {
-      if (entry.level_score_percent == null) continue;
-      const pct = Number(entry.level_score_percent);
-      if (!Number.isFinite(pct)) continue;
-      const studentRaw = entry.students;
-      const student = Array.isArray(studentRaw) ? studentRaw[0] : studentRaw;
-      const ci = normalizeDocumentId(student?.ci ?? "");
-      if (!ci) continue;
-      rows.push({
-        yearMonth,
-        ci,
-        fullName: student?.full_name ?? ci,
-        firstNames: student?.first_names ?? null,
-        paternalSurname: student?.paternal_surname ?? null,
-        maternalSurname: student?.maternal_surname ?? null,
-        level,
-        score: Math.max(0, Math.min(100, pct)),
-        submittedAt,
-      });
+      for (const entry of report.report_entries ?? []) {
+        if (entry.level_score_percent == null) continue;
+        const pct = Number(entry.level_score_percent);
+        if (!Number.isFinite(pct)) continue;
+        const studentRaw = entry.students;
+        const student = Array.isArray(studentRaw) ? studentRaw[0] : studentRaw;
+        const ci = normalizeDocumentId(student?.ci ?? "");
+        if (!ci) continue;
+        rows.push({
+          yearMonth,
+          ci,
+          fullName: student?.full_name ?? ci,
+          firstNames: student?.first_names ?? null,
+          paternalSurname: student?.paternal_surname ?? null,
+          maternalSurname: student?.maternal_surname ?? null,
+          level,
+          score: Math.max(0, Math.min(100, pct)),
+          submittedAt,
+        });
+      }
     }
+
+    if (batch.length < pageSize) break;
+    from += pageSize;
+  }
+
+  // Récord académico: aporta notas importadas / sync que no estén solo en un informe
+  const nameMap = await loadNameMaps(admin);
+  const { data: scores } = await admin
+    .from("student_level_scores")
+    .select("ci_normalized, score_percent, level_number, created_at, updated_at")
+    .not("score_percent", "is", null);
+
+  for (const row of scores ?? []) {
+    const ci = (row.ci_normalized as string)?.trim();
+    if (!ci) continue;
+    const pct = Number(row.score_percent);
+    if (!Number.isFinite(pct)) continue;
+    const level = Number(row.level_number);
+    if (!Number.isFinite(level) || level < 1) continue;
+    const at = (row.created_at as string) || (row.updated_at as string);
+    if (!at) continue;
+    const bucket = nameMap.get(ci);
+    rows.push({
+      yearMonth: toCaracasYearMonth(at),
+      ci,
+      fullName: bucket ? displayName(bucket) : ci,
+      firstNames: bucket?.firstNames ?? null,
+      paternalSurname: bucket?.paternalSurname ?? null,
+      maternalSurname: bucket?.maternalSurname ?? null,
+      level,
+      score: Math.max(0, Math.min(100, pct)),
+      submittedAt: at,
+    });
   }
 
   return rows;
@@ -421,16 +471,28 @@ export async function publishRankingPeriod(
 }
 
 /**
- * Publica un mes con snapshot acumulado a fin de ese mes (informes hasta esa fecha).
+ * Publica un mes con snapshot acumulado a fin de ese mes.
+ * Si no llega a Top 10, completa cupos con récord académico actual (sin pisar los del mes).
  */
 export async function publishRankingPeriodFromReports(
   admin: SupabaseClient,
   yearMonth: string,
-  allSubmitted: SubmittedScoreRow[]
+  allSubmitted: SubmittedScoreRow[],
+  fallbackCurrent?: StudentAverageRow[]
 ): Promise<RankingPeriodView | null> {
-  const averages = computeAveragesAsOfMonth(allSubmitted, yearMonth);
-  if (!averages.length) return null;
-  const topN = buildTop5FromAverages(averages);
+  const asOf = computeAveragesAsOfMonth(allSubmitted, yearMonth);
+  let topN = buildTop5FromAverages(asOf);
+
+  if (topN.length < RANKING_TOP_N && fallbackCurrent?.length) {
+    const taken = new Set(topN.map((e) => e.ciNormalized));
+    const extras = buildTop5FromAverages(fallbackCurrent).filter(
+      (e) => !taken.has(e.ciNormalized)
+    );
+    topN = [...topN, ...extras]
+      .slice(0, RANKING_TOP_N)
+      .map((e, i) => ({ ...e, rank: i + 1 }));
+  }
+
   if (!topN.length) return null;
   return savePeriod(admin, yearMonth, topN);
 }
@@ -444,22 +506,34 @@ export async function ensureRankingHistoryBackfill(
 ): Promise<string[]> {
   const published = getPublishedYearMonth(now);
   const submitted = await loadSubmittedScoreRows(admin);
+  const currentAverages = await computeStudentAverages(admin);
   const months = [...new Set(submitted.map((r) => r.yearMonth))]
     .filter((ym) => ym <= published)
     .sort();
 
-  // Limpia snapshots viejos (p. ej. Top 5) para forzar Top 10
-  await admin.from("ranking_entries").delete().neq("year_month", "");
-  await admin.from("ranking_periods").delete().neq("year_month", "");
+  // Limpia snapshots viejos (Top 5) — cascade borra entries
+  const { error: delErr } = await admin
+    .from("ranking_periods")
+    .delete()
+    .gte("year_month", "2000-01");
+  if (delErr) {
+    await admin.from("ranking_entries").delete().gte("year_month", "2000-01");
+    await admin.from("ranking_periods").delete().gte("year_month", "2000-01");
+  }
 
   const built: string[] = [];
   for (const ym of months) {
-    const view = await publishRankingPeriodFromReports(admin, ym, submitted);
+    const view = await publishRankingPeriodFromReports(
+      admin,
+      ym,
+      submitted,
+      currentAverages
+    );
     if (view) built.push(ym);
   }
 
-  // Mes vigente: también con récord académico actual
-  await publishRankingPeriod(admin, published);
+  // Mes vigente: récord académico actual (Top 10)
+  await publishRankingPeriod(admin, published, currentAverages);
   if (!built.includes(published)) built.push(published);
 
   return built;
