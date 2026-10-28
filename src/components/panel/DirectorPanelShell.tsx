@@ -90,7 +90,7 @@ export function DirectorPanelShell({
               No hay grupos registrados. Usa <strong>Nuevo grupo</strong> en el menú lateral.
             </ModalInfoBox>
           ) : (
-            <div className="data-table-wrap">
+            <div className="data-table-wrap data-table-wrap--sticky">
               <table className="text-sm">
                 <thead className="text-left">
                   <tr>
@@ -126,7 +126,7 @@ export function DirectorPanelShell({
         </PanelSection>
 
         <PanelSection id="informes" title="Consolidado de informes" accent="navy">
-          <div className="data-table-wrap">
+          <div className="data-table-wrap data-table-wrap--sticky">
             <table className="text-sm">
               <thead className="text-left">
                 <tr>

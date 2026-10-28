@@ -315,6 +315,22 @@ body {
   background: linear-gradient(to bottom, #f8fafc, #f1f5f9);
 }
 
+/* Tabla con cabecera fija al hacer scroll vertical */
+.data-table-wrap--sticky {
+  max-height: min(70vh, 36rem);
+  overflow-x: auto;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.data-table-wrap--sticky thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: linear-gradient(to bottom, #f8fafc, #f1f5f9);
+  box-shadow: 0 1px 0 var(--border);
+}
+
 @media (max-width: 1023px) {
   .data-table-wrap th,
   .data-table-wrap td,
