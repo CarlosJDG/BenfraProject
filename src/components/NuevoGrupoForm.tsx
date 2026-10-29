@@ -8,6 +8,7 @@ import {
   levelsForProgramGroup,
 } from "@/lib/advanced-levels";
 import { PROGRAM_GROUPS, type ProgramGroupId } from "@/lib/program-groups";
+import { useLanguage } from "@/components/i18n/LanguageProvider";
 import { BackLink, Button, Card } from "@/components/ui";
 
 type Teacher = { id: string; full_name: string };
@@ -22,6 +23,7 @@ export default function NuevoGrupoForm({
 }) {
   const router = useRouter();
   const supabase = createClient();
+  const { t } = useLanguage();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [teacherId, setTeacherId] = useState(teachers[0]?.id ?? "");
@@ -61,7 +63,7 @@ export default function NuevoGrupoForm({
       .single();
 
     if (insertError || !data) {
-      setError(insertError?.message ?? "No se pudo crear el grupo.");
+      setError(insertError?.message ?? t("newGroup.createError"));
       setLoading(false);
       return;
     }
@@ -72,26 +74,26 @@ export default function NuevoGrupoForm({
 
   return (
     <Card>
-      <h2 className="mb-4 text-lg font-bold text-slate-800">Crear grupo / horario</h2>
+      <h2 className="mb-4 text-lg font-bold text-slate-800">{t("newGroup.title")}</h2>
       <form onSubmit={handleSubmit} className="space-y-4">
         <label className="block text-sm">
-          Profesor asignado
+          {t("group.assignedTeacher")}
           <select
             required
             value={teacherId}
             onChange={(e) => setTeacherId(e.target.value)}
             className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2"
           >
-            {teachers.map((t) => (
-              <option key={t.id} value={t.id}>
-                {t.full_name}
+            {teachers.map((teacher) => (
+              <option key={teacher.id} value={teacher.id}>
+                {teacher.full_name}
               </option>
             ))}
           </select>
         </label>
 
         <label className="block text-sm">
-          Grupo (programa)
+          {t("newGroup.programGroup")}
           <select
             value={programGroup}
             onChange={(e) => setProgramGroup(e.target.value as ProgramGroupId)}
@@ -106,7 +108,7 @@ export default function NuevoGrupoForm({
         </label>
 
         <label className="block text-sm">
-          Nivel
+          {t("table.level")}
           <select
             value={levelNumber}
             onChange={(e) => setLevelNumber(Number(e.target.value))}
@@ -114,14 +116,16 @@ export default function NuevoGrupoForm({
           >
             {availableLevels.map((l) => (
               <option key={l.level_number} value={l.level_number}>
-                Nivel {String(certificationDisplayLevel(l.level_number)).padStart(2, "0")}
+                {t("common.levelN", {
+                  n: String(certificationDisplayLevel(l.level_number)).padStart(2, "0"),
+                })}
               </option>
             ))}
           </select>
         </label>
 
         <label className="block text-sm">
-          Horario
+          {t("common.schedule")}
           <input
             required
             value={scheduleTime}
@@ -132,7 +136,7 @@ export default function NuevoGrupoForm({
         </label>
 
         <label className="block text-sm">
-          Periodo académico
+          {t("newGroup.period")}
           <input
             required
             value={period}
@@ -144,9 +148,9 @@ export default function NuevoGrupoForm({
         {error && <p className="text-sm text-red-600">{error}</p>}
 
         <div className="flex gap-3">
-          <BackLink href="/director/grupos" label="Cancelar" />
+          <BackLink href="/director/grupos" label={t("common.cancel")} />
           <Button type="submit" disabled={loading || !availableLevels.length}>
-            {loading ? "Creando…" : "Crear y agregar estudiantes"}
+            {loading ? t("common.creating") : t("newGroup.create")}
           </Button>
         </div>
       </form>

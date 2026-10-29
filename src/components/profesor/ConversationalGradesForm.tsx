@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
+import { useLanguage } from "@/components/i18n/LanguageProvider";
 import { Button, Card } from "@/components/ui";
 
 export type GradeStudent = {
@@ -68,6 +69,8 @@ export function ConversationalGradesForm({
   initialStudents: GradeStudent[];
   courseLabel: string;
 }) {
+  const { t, locale } = useLanguage();
+  const dateLocale = locale === "es" ? "es-VE" : "en-US";
   const [rows, setRows] = useState(initialStudents);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
@@ -112,12 +115,12 @@ export function ConversationalGradesForm({
 
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
-      setError((data as { error?: string }).error ?? "No se pudo guardar.");
+      setError((data as { error?: string }).error ?? t("conv.saveError"));
       setBusy(false);
       return;
     }
 
-    setMessage(`Guardado. ${gradedCount} alumno(s) con desempeño.`);
+    setMessage(t("conv.savedCount", { n: gradedCount }));
     setBusy(false);
   }
 
@@ -129,7 +132,7 @@ export function ConversationalGradesForm({
             href={`/profesor/conversacional/${session.course_id}`}
             className="text-sm font-semibold text-[var(--primary)] hover:underline"
           >
-            ← Volver a clases
+            {t("conv.backToClasses")}
           </Link>
           <h1 className="mt-2 text-2xl font-bold text-[var(--primary-dark)]">
             Performance — Conversational
@@ -138,22 +141,19 @@ export function ConversationalGradesForm({
             {courseLabel} ·{" "}
             {session.class_number ? `Class ${session.class_number}: ` : ""}
             {session.topic} ·{" "}
-            {new Date(session.session_date + "T12:00:00").toLocaleDateString("es-VE")}
+            {new Date(session.session_date + "T12:00:00").toLocaleDateString(dateLocale)}
           </p>
           {session.dynamic ? (
             <p className="text-xs text-slate-500">Dynamic: {session.dynamic}</p>
           ) : null}
         </div>
         <Button type="button" disabled={busy} onClick={() => void save()}>
-          {busy ? "Guardando…" : "Guardar calificaciones"}
+          {busy ? t("common.saving") : t("conv.saveGrades")}
         </Button>
       </div>
 
       <Card>
-        <p className="text-xs text-slate-500">
-          Escala: Fluency / Accuracy / Self-Confidence = 1–5 · Grammar / Pronunciation = 0–5 (decimales
-          ok). Deja vacío si el alumno no asistió.
-        </p>
+        <p className="text-xs text-slate-500">{t("conv.scaleHint")}</p>
       </Card>
 
       {message ? <p className="text-sm font-medium text-emerald-700">{message}</p> : null}
@@ -161,7 +161,7 @@ export function ConversationalGradesForm({
 
       {!rows.length ? (
         <p className="rounded-2xl border border-dashed border-slate-200 bg-white p-6 text-sm text-slate-600">
-          Este grupo no tiene alumnos. El director debe registrarlos primero.
+          {t("conv.noStudentsSession")}
         </p>
       ) : (
         <div className="table-scroll rounded-2xl border border-slate-200 bg-white shadow-[var(--shadow-sm)]">
@@ -169,7 +169,7 @@ export function ConversationalGradesForm({
             <thead>
               <tr className="bg-[var(--primary)] text-left text-white">
                 <th className="px-3 py-2">#</th>
-                <th className="px-3 py-2">Alumno</th>
+                <th className="px-3 py-2">{t("conv.student")}</th>
                 <th className="px-2 py-2 text-center">Fluency</th>
                 <th className="px-2 py-2 text-center">Accuracy</th>
                 <th className="px-2 py-2 text-center">Confidence</th>
@@ -236,7 +236,7 @@ export function ConversationalGradesForm({
 
       <div className="flex justify-end">
         <Button type="button" disabled={busy || !rows.length} onClick={() => void save()}>
-          {busy ? "Guardando…" : "Guardar calificaciones"}
+          {busy ? t("common.saving") : t("conv.saveGrades")}
         </Button>
       </div>
     </div>

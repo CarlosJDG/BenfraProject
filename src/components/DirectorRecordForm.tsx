@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { useLanguage } from "@/components/i18n/LanguageProvider";
 import { Button, Card } from "@/components/ui";
 import { isValidDocumentId } from "@/lib/identity";
 
@@ -13,6 +14,7 @@ type LevelRow = {
 };
 
 export function DirectorRecordForm() {
+  const { t } = useLanguage();
   const [documentId, setDocumentId] = useState("");
   const [track, setTrack] = useState<"intermedio-avanzado" | "avanzado">(
     "intermedio-avanzado"
@@ -37,7 +39,7 @@ export function DirectorRecordForm() {
     setMessage(null);
 
     if (!isValidDocumentId(documentId)) {
-      setError("Documento inválido.");
+      setError(t("record.invalidDoc"));
       setLoading(false);
       return;
     }
@@ -47,7 +49,7 @@ export function DirectorRecordForm() {
     );
     const data = await res.json();
     if (!res.ok) {
-      setError(data.error ?? "No se pudo cargar.");
+      setError(data.error ?? t("record.loadError"));
       setFullName(null);
       setLevels([]);
       setLoading(false);
@@ -96,11 +98,11 @@ export function DirectorRecordForm() {
     });
     const data = await res.json();
     if (!res.ok) {
-      setError(data.error ?? "No se pudo guardar.");
+      setError(data.error ?? t("record.saveError"));
       setLoading(false);
       return;
     }
-    setMessage("Récord guardado. El estudiante lo verá en su portal.");
+    setMessage(t("record.saved"));
     setLoading(false);
   }
 
@@ -108,23 +110,16 @@ export function DirectorRecordForm() {
     <div className="space-y-6">
       <Card>
         <h2 className="mb-1 text-lg font-bold text-[var(--primary-dark)]">
-          Buscar estudiante
+          {t("record.searchTitle")}
         </h2>
-        <p className="mb-4 text-sm text-slate-500">
-          Carga notas de niveles anteriores para armar la certificación. Las notas de informes
-          enviados tienen prioridad sobre estas.
-        </p>
-        <p className="mb-4 text-sm text-slate-600">
-          Solo aparecen las <strong>dos certificaciones oficiales</strong> (Intermedio–Avanzado 18
-          niveles y Avanzado C1). El inglés conversacional se gestiona aparte, en{" "}
-          <strong>Conversacional</strong> del menú del profesor.
-        </p>
+        <p className="mb-4 text-sm text-slate-500">{t("record.searchHint")}</p>
+        <p className="mb-4 text-sm text-slate-600">{t("record.officialTracks")}</p>
         <form onSubmit={loadStudent} className="grid gap-3 sm:grid-cols-3">
           <input
             required
             value={documentId}
             onChange={(e) => setDocumentId(e.target.value.toUpperCase())}
-            placeholder="Documento del estudiante"
+            placeholder={t("record.docPlaceholder")}
             className="input-field text-sm sm:col-span-2"
           />
           <select
@@ -134,11 +129,11 @@ export function DirectorRecordForm() {
             }
             className="input-field text-sm"
           >
-            <option value="intermedio-avanzado">Intermedio - Avanzado (1–18)</option>
-            <option value="avanzado">Avanzado C1 (1–4)</option>
+            <option value="intermedio-avanzado">{t("record.trackIA")}</option>
+            <option value="avanzado">{t("record.trackAdv")}</option>
           </select>
           <Button type="submit" disabled={loading} className="sm:col-span-3">
-            {loading ? "Buscando…" : "Cargar alumno"}
+            {loading ? t("record.searching") : t("record.loadStudent")}
           </Button>
         </form>
         {error && <p className="mt-3 text-sm text-red-600">{error}</p>}
@@ -151,7 +146,9 @@ export function DirectorRecordForm() {
               <p className="text-sm font-bold uppercase tracking-wide text-[var(--primary)]">
                 {fullName}
               </p>
-              <p className="text-sm text-slate-500">Documento: {documentId.toUpperCase()}</p>
+              <p className="text-sm text-slate-500">
+                {t("record.document", { doc: documentId.toUpperCase() })}
+              </p>
             </div>
 
             <label className="flex items-center gap-2 text-sm text-slate-700">
@@ -160,17 +157,17 @@ export function DirectorRecordForm() {
                 checked={enrolledAvanzado}
                 onChange={(e) => setEnrolledAvanzado(e.target.checked)}
               />
-              Inscrito en programa Avanzado (muestra esa sección en el portal del estudiante)
+              {t("record.enrolledAdv")}
             </label>
 
             <div className="table-scroll rounded-lg border border-slate-200">
               <table className="text-sm">
                 <thead className="bg-slate-100 text-left">
                   <tr>
-                    <th className="px-3 py-2">Nivel</th>
+                    <th className="px-3 py-2">{t("table.level")}</th>
                     <th className="px-3 py-2">CEFR</th>
-                    <th className="px-3 py-2">Puntuación %</th>
-                    <th className="px-3 py-2">Origen</th>
+                    <th className="px-3 py-2">{t("table.score")}</th>
+                    <th className="px-3 py-2">{t("record.origin")}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -191,15 +188,11 @@ export function DirectorRecordForm() {
                           onChange={(e) => updateScore(row.displayLevel, e.target.value)}
                           className="input-field w-28 text-sm disabled:bg-slate-100"
                           placeholder="—"
-                          title={
-                            row.fromReport
-                              ? "Nota del informe enviado (no editable aquí)"
-                              : undefined
-                          }
+                          title={row.fromReport ? t("record.fromReportTitle") : undefined}
                         />
                       </td>
                       <td className="px-3 py-2 text-xs text-slate-500">
-                        {row.fromReport ? "Informe" : "Manual"}
+                        {row.fromReport ? t("record.fromReport") : t("record.manual")}
                       </td>
                     </tr>
                   ))}
@@ -209,13 +202,13 @@ export function DirectorRecordForm() {
 
             <div className="rounded-xl border-2 border-slate-300 bg-slate-100 px-4 py-3">
               <div className="flex flex-wrap items-center justify-center gap-6 text-sm font-bold text-[var(--primary-dark)]">
-                <span>PROMEDIO</span>
+                <span>{t("record.average")}</span>
                 <span>{average != null ? `${average}%` : "—"}</span>
               </div>
             </div>
 
             <Button type="submit" disabled={loading}>
-              {loading ? "Guardando…" : "Guardar récord"}
+              {loading ? t("common.saving") : t("record.save")}
             </Button>
             {message && <p className="text-sm text-emerald-700">{message}</p>}
           </form>

@@ -3,10 +3,11 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useConfirm } from "@/components/ConfirmProvider";
+import { useLanguage } from "@/components/i18n/LanguageProvider";
 
 export function DeleteDraftReportButton({
   reportId,
-  label = "Eliminar borrador",
+  label,
   onDeleted,
 }: {
   reportId: string;
@@ -15,16 +16,17 @@ export function DeleteDraftReportButton({
 }) {
   const confirm = useConfirm();
   const router = useRouter();
+  const { t } = useLanguage();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const buttonLabel = label ?? t("draft.delete");
 
   async function handleDelete() {
     const ok = await confirm({
-      title: "Eliminar borrador",
-      message:
-        "¿Eliminar este borrador? Se perderán las calificaciones no enviadas. Esta acción no se puede deshacer.",
-      confirmLabel: "Eliminar",
-      cancelLabel: "Cancelar",
+      title: t("draft.deleteTitle"),
+      message: t("draft.deleteMsg"),
+      confirmLabel: t("common.delete"),
+      cancelLabel: t("common.cancel"),
       variant: "danger",
     });
     if (!ok) return;
@@ -36,7 +38,7 @@ export function DeleteDraftReportButton({
     const data = (await res.json().catch(() => ({}))) as { error?: string };
 
     if (!res.ok) {
-      setError(data.error ?? "No se pudo eliminar.");
+      setError(data.error ?? t("draft.deleteError"));
       setLoading(false);
       return;
     }
@@ -54,7 +56,7 @@ export function DeleteDraftReportButton({
         disabled={loading}
         className="benfra-btn w-full !border-red-200 !bg-red-50 !text-red-700 hover:!bg-red-100 disabled:opacity-60"
       >
-        {loading ? "Eliminando…" : label}
+        {loading ? t("draft.deleting") : buttonLabel}
       </button>
       {error ? <p className="mt-2 text-xs text-red-600">{error}</p> : null}
     </div>

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useConfirm } from "@/components/ConfirmProvider";
+import { useLanguage } from "@/components/i18n/LanguageProvider";
 import { Modal } from "@/components/Modal";
 import {
   IMPORT_TEMPLATES,
@@ -20,6 +21,8 @@ type Teacher = {
 
 export default function ProfesoresManager({ initialTeachers }: { initialTeachers: Teacher[] }) {
   const confirm = useConfirm();
+  const { t, locale } = useLanguage();
+  const dateLocale = locale === "es" ? "es-VE" : "en-US";
   const [teachers, setTeachers] = useState(initialTeachers);
   const [showForm, setShowForm] = useState(false);
   const [fullName, setFullName] = useState("");
@@ -55,12 +58,12 @@ export default function ProfesoresManager({ initialTeachers }: { initialTeachers
 
     const data = await res.json();
     if (!res.ok) {
-      setError(data.error ?? "Error al crear profesor.");
+      setError(data.error ?? t("teachersMgr.createError"));
       setLoading(false);
       return;
     }
 
-    setSuccess(`Profesor ${fullName} creado. Ya puede iniciar sesión.`);
+    setSuccess(t("teachersMgr.created", { name: fullName }));
     setFullName("");
     setEmail("");
     setPassword("");
@@ -71,9 +74,9 @@ export default function ProfesoresManager({ initialTeachers }: { initialTeachers
 
   async function deactivate(id: string, name: string) {
     const ok = await confirm({
-      title: "Dar de baja",
-      message: `¿Dar de baja a ${name}? No podrá entrar; sus informes anteriores se conservan.`,
-      confirmLabel: "Dar de baja",
+      title: t("teachersMgr.deactivateTitle"),
+      message: t("teachersMgr.deactivateMsg", { name }),
+      confirmLabel: t("teachersMgr.deactivate"),
       variant: "danger",
     });
     if (!ok) return;
@@ -85,15 +88,15 @@ export default function ProfesoresManager({ initialTeachers }: { initialTeachers
       setError(data.error);
       return;
     }
-    setSuccess(data.message ?? "Profesor dado de baja.");
+    setSuccess(data.message ?? t("teachersMgr.deactivated"));
     await refreshList();
   }
 
   async function reactivate(id: string, name: string) {
     const ok = await confirm({
-      title: "Reactivar profesor",
-      message: `¿Reactivar a ${name}? Podrá volver a iniciar sesión.`,
-      confirmLabel: "Reactivar",
+      title: t("teachersMgr.reactivateTitle"),
+      message: t("teachersMgr.reactivateMsg", { name }),
+      confirmLabel: t("teachersMgr.reactivate"),
     });
     if (!ok) return;
 
@@ -103,15 +106,15 @@ export default function ProfesoresManager({ initialTeachers }: { initialTeachers
       setError(data.error);
       return;
     }
-    setSuccess(`${name} reactivado.`);
+    setSuccess(t("teachersMgr.reactivated", { name }));
     await refreshList();
   }
 
   async function removePermanent(id: string, name: string) {
     const ok = await confirm({
-      title: "Eliminar permanentemente",
-      message: `¿Eliminar a ${name}? Solo funciona si no tiene informes. Esta acción no se puede deshacer.`,
-      confirmLabel: "Eliminar",
+      title: t("teachersMgr.deleteTitle"),
+      message: t("teachersMgr.deleteMsg", { name }),
+      confirmLabel: t("common.delete"),
       variant: "danger",
     });
     if (!ok) return;
@@ -122,21 +125,21 @@ export default function ProfesoresManager({ initialTeachers }: { initialTeachers
       setError(data.error);
       return;
     }
-    setSuccess(`${name} eliminado.`);
+    setSuccess(t("teachersMgr.deleted", { name }));
     await refreshList();
   }
 
-  const active = teachers.filter((t) => t.is_active);
-  const inactive = teachers.filter((t) => !t.is_active);
+  const active = teachers.filter((teacher) => teacher.is_active);
+  const inactive = teachers.filter((teacher) => !teacher.is_active);
 
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Profesores"
+        title={t("teachersMgr.title")}
         action={
           <div className="flex flex-wrap gap-2">
             <SpreadsheetImportButton
-              label="Cargar lista"
+              label={t("common.loadList")}
               apiPath="/api/director/import/teachers"
               templateHref={IMPORT_TEMPLATES.teachers.href}
               templateDownloadName={IMPORT_TEMPLATES.teachers.downloadName}
@@ -144,7 +147,7 @@ export default function ProfesoresManager({ initialTeachers }: { initialTeachers
               onSuccess={() => void refreshList()}
             />
             <Button type="button" onClick={() => setShowForm(true)}>
-              + Nuevo profesor
+              {t("teachersMgr.new")}
             </Button>
           </div>
         }
@@ -156,22 +159,22 @@ export default function ProfesoresManager({ initialTeachers }: { initialTeachers
       <Modal
         open={showForm}
         onClose={() => setShowForm(false)}
-        title="Registrar nuevo profesor"
+        title={t("teachersMgr.registerTitle")}
         size="md"
         footer={
           <>
             <Button type="button" variant="secondary" onClick={() => setShowForm(false)}>
-              Cancelar
+              {t("common.cancel")}
             </Button>
             <Button type="submit" form="new-teacher-form" disabled={loading}>
-              {loading ? "Creando…" : "Crear profesor"}
+              {loading ? t("common.creating") : t("teachersMgr.create")}
             </Button>
           </>
         }
       >
         <form id="new-teacher-form" onSubmit={handleCreate} className="space-y-4">
           <label className="block text-sm font-medium text-slate-700">
-            Nombre completo
+            {t("teachersMgr.fullName")}
             <input
               required
               value={fullName}
@@ -181,7 +184,7 @@ export default function ProfesoresManager({ initialTeachers }: { initialTeachers
             />
           </label>
           <label className="block text-sm font-medium text-slate-700">
-            Correo electrónico (usuario de acceso)
+            {t("teachersMgr.email")}
             <input
               type="email"
               required
@@ -192,7 +195,7 @@ export default function ProfesoresManager({ initialTeachers }: { initialTeachers
             />
           </label>
           <label className="block text-sm font-medium text-slate-700">
-            Contraseña temporal (mín. 8 caracteres)
+            {t("teachersMgr.tempPassword")}
             <input
               type="password"
               required
@@ -206,44 +209,51 @@ export default function ProfesoresManager({ initialTeachers }: { initialTeachers
       </Modal>
 
       <Card>
-        <h3 className="mb-3 font-semibold text-[var(--primary-dark)]">Activos ({active.length})</h3>
+        <h3 className="mb-3 font-semibold text-[var(--primary-dark)]">
+          {t("teachersMgr.active", { n: active.length })}
+        </h3>
         {!active.length ? (
-          <p className="text-sm text-slate-500">No hay profesores activos.</p>
+          <p className="text-sm text-slate-500">{t("teachersMgr.noneActive")}</p>
         ) : (
           <ul className="divide-y divide-slate-100">
-            {active.map((t) => (
-              <li key={t.id} className="flex flex-wrap items-center justify-between gap-3 py-4">
+            {active.map((teacher) => (
+              <li
+                key={teacher.id}
+                className="flex flex-wrap items-center justify-between gap-3 py-4"
+              >
                 <div className="min-w-[12rem] flex-1">
                   <Link
-                    href={`/director/profesores/${t.id}`}
+                    href={`/director/profesores/${teacher.id}`}
                     className="font-semibold text-[var(--primary-dark)] hover:text-[var(--primary)] hover:underline"
                   >
-                    {t.full_name}
+                    {teacher.full_name}
                   </Link>
                   <p className="text-xs text-slate-500">
-                    Desde {new Date(t.created_at).toLocaleDateString("es-VE")}
+                    {t("teachersMgr.since", {
+                      date: new Date(teacher.created_at).toLocaleDateString(dateLocale),
+                    })}
                   </p>
                 </div>
                 <div className="flex flex-wrap gap-2">
-                  <Link href={`/director/profesores/${t.id}`}>
+                  <Link href={`/director/profesores/${teacher.id}`}>
                     <Button type="button" className="text-xs">
-                      Informes y retroalimentación
+                      {t("teachersMgr.reportsFeedback")}
                     </Button>
                   </Link>
                   <Button
                     type="button"
                     variant="secondary"
                     className="text-xs"
-                    onClick={() => deactivate(t.id, t.full_name)}
+                    onClick={() => deactivate(teacher.id, teacher.full_name)}
                   >
-                    Dar de baja
+                    {t("teachersMgr.deactivate")}
                   </Button>
                   <button
                     type="button"
-                    onClick={() => removePermanent(t.id, t.full_name)}
+                    onClick={() => removePermanent(teacher.id, teacher.full_name)}
                     className="rounded-xl px-3 py-1.5 text-xs font-semibold text-[var(--accent)] transition hover:bg-[var(--accent-soft)]"
                   >
-                    Eliminar
+                    {t("common.delete")}
                   </button>
                 </div>
               </li>
@@ -254,31 +264,36 @@ export default function ProfesoresManager({ initialTeachers }: { initialTeachers
 
       {inactive.length > 0 && (
         <Card>
-          <h3 className="mb-3 font-semibold text-slate-600">Inactivos ({inactive.length})</h3>
+          <h3 className="mb-3 font-semibold text-slate-600">
+            {t("teachersMgr.inactive", { n: inactive.length })}
+          </h3>
           <ul className="divide-y divide-slate-100">
-            {inactive.map((t) => (
-              <li key={t.id} className="flex flex-wrap items-center justify-between gap-2 py-3">
+            {inactive.map((teacher) => (
+              <li
+                key={teacher.id}
+                className="flex flex-wrap items-center justify-between gap-2 py-3"
+              >
                 <div>
                   <Link
-                    href={`/director/profesores/${t.id}`}
+                    href={`/director/profesores/${teacher.id}`}
                     className="font-medium text-slate-600 hover:text-[var(--primary)] hover:underline"
                   >
-                    {t.full_name}
+                    {teacher.full_name}
                   </Link>
                 </div>
                 <div className="flex gap-2">
-                  <Link href={`/director/profesores/${t.id}`}>
+                  <Link href={`/director/profesores/${teacher.id}`}>
                     <Button type="button" variant="secondary" className="text-xs">
-                      Ver informes
+                      {t("teachersMgr.viewReports")}
                     </Button>
                   </Link>
                   <Button
                     type="button"
                     variant="secondary"
                     className="text-xs"
-                    onClick={() => reactivate(t.id, t.full_name)}
+                    onClick={() => reactivate(teacher.id, teacher.full_name)}
                   >
-                    Reactivar
+                    {t("teachersMgr.reactivate")}
                   </Button>
                 </div>
               </li>

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useConfirm } from "@/components/ConfirmProvider";
+import { useLanguage } from "@/components/i18n/LanguageProvider";
 import { Modal } from "@/components/Modal";
 import { Alert, Button, Card, PageHeader } from "@/components/ui";
 import { programGroupLabel } from "@/lib/program-groups";
@@ -40,6 +41,7 @@ export function EstudiantesHistoricoManager({
 }) {
   const router = useRouter();
   const confirm = useConfirm();
+  const { t } = useLanguage();
   const [rows, setRows] = useState(initialRows);
   const [filter, setFilter] = useState<"all" | "active" | "paused">("all");
   const [query, setQuery] = useState("");
@@ -85,7 +87,7 @@ export function EstudiantesHistoricoManager({
     setBusyCi(null);
 
     if (!res.ok) {
-      setError(data.error ?? "No se pudo actualizar el estado.");
+      setError(data.error ?? t("history.updateError"));
       return;
     }
 
@@ -94,16 +96,16 @@ export function EstudiantesHistoricoManager({
         r.ciNormalized === row.ciNormalized ? { ...r, enrollmentActive } : r
       )
     );
-    setSuccess(data.message ?? "Estado actualizado.");
+    setSuccess(data.message ?? t("history.updated"));
     setResumeTarget(null);
     router.refresh();
   }
 
   async function pauseStudent(row: StudentHistoricRow) {
     const ok = await confirm({
-      title: "Pausar estudiante",
-      message: `${row.fullName} dejará de estar vigente. Se conserva todo su historial y podrás retomarlo después.`,
-      confirmLabel: "Pausar",
+      title: t("history.pauseTitle"),
+      message: t("history.pauseMsg", { name: row.fullName }),
+      confirmLabel: t("history.pause"),
       variant: "danger",
     });
     if (!ok) return;
@@ -120,10 +122,7 @@ export function EstudiantesHistoricoManager({
 
   return (
     <div className="space-y-6">
-      <PageHeader
-        title="Histórico de estudiantes"
-        description="Consulta alumnos de todos los periodos, pausa matrículas vigentes o retoma estudiantes inactivos."
-      />
+      <PageHeader title={t("history.title")} description={t("history.description")} />
 
       {error && <Alert variant="error">{error}</Alert>}
       {success && <Alert variant="success">{success}</Alert>}
@@ -135,35 +134,35 @@ export function EstudiantesHistoricoManager({
             variant={filter === "all" ? "primary" : "secondary"}
             onClick={() => setFilter("all")}
           >
-            Todos ({rows.length})
+            {t("history.all", { n: rows.length })}
           </Button>
           <Button
             type="button"
             variant={filter === "active" ? "primary" : "secondary"}
             onClick={() => setFilter("active")}
           >
-            Vigentes ({activeCount})
+            {t("history.activeFilter", { n: activeCount })}
           </Button>
           <Button
             type="button"
             variant={filter === "paused" ? "primary" : "secondary"}
             onClick={() => setFilter("paused")}
           >
-            Pausados ({pausedCount})
+            {t("history.pausedFilter", { n: pausedCount })}
           </Button>
         </div>
 
         <input
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="Buscar por nombre o documento…"
+          placeholder={t("history.search")}
           className="input-field mt-4 text-sm"
         />
       </Card>
 
       <Card>
         {!filtered.length ? (
-          <p className="text-sm text-slate-500">No hay estudiantes en este filtro.</p>
+          <p className="text-sm text-slate-500">{t("history.empty")}</p>
         ) : (
           <ul className="divide-y divide-slate-100">
             {filtered.map((row) => (
@@ -179,32 +178,43 @@ export function EstudiantesHistoricoManager({
                             : "bg-slate-200 text-slate-700"
                         }`}
                       >
-                        {row.enrollmentActive ? "Vigente" : "Pausado"}
+                        {row.enrollmentActive
+                          ? t("history.statusActive")
+                          : t("history.statusPaused")}
                       </span>
                     </div>
-                    <p className="text-sm text-slate-600">Documento: {row.documentDisplay}</p>
+                    <p className="text-sm text-slate-600">
+                      {t("history.document", { doc: row.documentDisplay })}
+                    </p>
                     {row.phone ? (
-                      <p className="text-sm text-slate-500">Tel: {row.phone}</p>
+                      <p className="text-sm text-slate-500">
+                        {t("history.phone", { phone: row.phone })}
+                      </p>
                     ) : null}
                     {row.currentCourseLabel ? (
                       <p className="mt-1 text-sm text-slate-700">
-                        Grupo actual: {row.currentCourseLabel}
+                        {t("history.currentGroup", { label: row.currentCourseLabel })}
                       </p>
                     ) : (
-                      <p className="mt-1 text-sm text-slate-500">Sin grupo activo actualmente.</p>
+                      <p className="mt-1 text-sm text-slate-500">{t("history.noActiveGroup")}</p>
                     )}
                     {row.history.length > 0 ? (
                       <details className="mt-2 text-sm text-slate-600">
                         <summary className="cursor-pointer font-medium text-slate-700">
-                          Historial ({row.history.length} matrícula
-                          {row.history.length === 1 ? "" : "s"})
+                          {t("history.enrollmentHistory", {
+                            n: row.history.length,
+                            s: row.history.length === 1 ? "" : "s",
+                          })}
                         </summary>
                         <ul className="mt-2 space-y-1 pl-1">
                           {row.history.map((h) => (
                             <li key={`${h.courseId}-${h.enrolledAt}`}>
-                              {h.period} · {programGroupLabel(h.programGroup)} · Nivel{" "}
-                              {String(h.levelNumber).padStart(2, "0")} · {h.scheduleTime}
-                              {h.courseActive ? "" : " (archivado)"}
+                              {h.period} · {programGroupLabel(h.programGroup)} ·{" "}
+                              {t("common.levelN", {
+                                n: String(h.levelNumber).padStart(2, "0"),
+                              })}{" "}
+                              · {h.scheduleTime}
+                              {h.courseActive ? "" : t("history.archivedSuffix")}
                             </li>
                           ))}
                         </ul>
@@ -220,7 +230,7 @@ export function EstudiantesHistoricoManager({
                         disabled={busyCi === row.ciNormalized}
                         onClick={() => void pauseStudent(row)}
                       >
-                        Pausar
+                        {t("history.pause")}
                       </Button>
                     ) : (
                       <Button
@@ -231,7 +241,7 @@ export function EstudiantesHistoricoManager({
                           setTargetCourseId(activeCourses[0]?.id ?? "");
                         }}
                       >
-                        Retomar
+                        {t("history.resume")}
                       </Button>
                     )}
                     {row.history[0]?.courseId ? (
@@ -239,7 +249,7 @@ export function EstudiantesHistoricoManager({
                         href={`/director/grupos/${row.history.find((h) => h.courseActive)?.courseId ?? row.history[0].courseId}`}
                         className="inline-flex items-center rounded-xl border border-[var(--border)] bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50"
                       >
-                        Ver grupo
+                        {t("history.viewGroup")}
                       </Link>
                     ) : null}
                   </div>
@@ -253,37 +263,34 @@ export function EstudiantesHistoricoManager({
       <Modal
         open={Boolean(resumeTarget)}
         onClose={() => setResumeTarget(null)}
-        title="Retomar estudiante"
+        title={t("history.resumeTitle")}
         size="md"
         footer={
           <>
             <Button type="button" variant="secondary" onClick={() => setResumeTarget(null)}>
-              Cancelar
+              {t("common.cancel")}
             </Button>
             <Button
               type="button"
               disabled={!resumeTarget || busyCi === resumeTarget?.ciNormalized}
               onClick={() => void confirmResume()}
             >
-              Retomar estudiante
+              {t("history.resumeConfirm")}
             </Button>
           </>
         }
       >
         {resumeTarget ? (
           <div className="space-y-4 text-sm">
-            <p>
-              <strong>{resumeTarget.fullName}</strong> volverá a estado vigente. Opcionalmente
-              elígelo en un grupo activo:
-            </p>
+            <p>{t("history.resumeBody", { name: resumeTarget.fullName })}</p>
             <label className="block">
-              Grupo (opcional)
+              {t("history.optionalGroup")}
               <select
                 value={targetCourseId}
                 onChange={(e) => setTargetCourseId(e.target.value)}
                 className="input-field mt-1"
               >
-                <option value="">Solo reactivar (sin matricular aún)</option>
+                <option value="">{t("history.resumeOnly")}</option>
                 {activeCourses.map((c) => (
                   <option key={c.id} value={c.id}>
                     {c.label}

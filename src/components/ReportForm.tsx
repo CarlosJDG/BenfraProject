@@ -6,7 +6,6 @@ import { createClient } from "@/lib/supabase/client";
 import {
   ATTENDANCE_FIELDS,
   resultColor,
-  resultLabel,
   type ReportEntry,
   type Student,
 } from "@/lib/types";
@@ -210,7 +209,7 @@ export default function ReportForm({
           return;
         }
         if (!courseData.is_active && !reportId) {
-          setError("Este grupo está inactivo. Contacta al director.");
+          setError(t("report.inactiveGroup"));
           setLoading(false);
           return;
         }
@@ -417,9 +416,9 @@ export default function ReportForm({
   async function submitReport() {
     if (!report || readOnly) return;
     const confirmed = await confirm({
-      title: "Enviar informe",
-      message: "¿Enviar informe? No podrás modificarlo después.",
-      confirmLabel: "Enviar",
+      title: t("report.submitTitle"),
+      message: t("report.submitMsg"),
+      confirmLabel: t("report.submitConfirm"),
     });
     if (!confirmed) return;
 
@@ -497,7 +496,7 @@ export default function ReportForm({
   if (loading) {
     return (
       <div className="flex min-h-screen items-center justify-center text-slate-500">
-        Cargando informe…
+        {t("report.loading")}
       </div>
     );
   }
@@ -506,7 +505,7 @@ export default function ReportForm({
     return (
       <div className="p-6">
         <p className="text-red-600">{error}</p>
-        <BackLink href="/profesor" label="Volver al panel" />
+        <BackLink href="/profesor" label={t("report.backPanel")} />
       </div>
     );
   }
@@ -522,11 +521,11 @@ export default function ReportForm({
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
         <BackLink
           href="/profesor"
-          label="Panel docente"
+          label={t("report.teacherPanel")}
         />
           {readOnly && (
             <span className="rounded-full bg-green-100 px-3 py-1 text-xs font-semibold text-green-800">
-              Enviado — solo lectura
+              {t("report.submittedReadonly")}
             </span>
           )}
         </div>
@@ -565,12 +564,11 @@ export default function ReportForm({
             </div>
           </div>
           <p className="mt-2 text-center text-xs text-slate-500">
-            {students.length} alumno{students.length !== 1 ? "s" : ""} cargados desde la base del grupo
-            (nivel + horario)
+            {t("report.studentsLoaded", { n: students.length })}
           </p>
           <div className="mt-3 flex justify-center">
             <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600">
-              Mínimo aprobatorio: {threshold}%
+              {t("report.passingMin", { n: threshold })}
             </span>
           </div>
           <div className="mt-3 grid gap-3 sm:grid-cols-2">
@@ -656,7 +654,7 @@ export default function ReportForm({
                   LEVEL %
                 </th>
                 <th className="px-1 py-2" rowSpan={2}>
-                  ESTADO
+                  {t("report.statusCol")}
                 </th>
               </tr>
               <tr className="bg-slate-700 text-white">
@@ -771,7 +769,13 @@ export default function ReportForm({
                       <span
                         className={`rounded-full px-1.5 py-0.5 text-[10px] font-medium ${resultColor(entry.result_status)}`}
                       >
-                        {resultLabel(entry.result_status)}
+                        {entry.result_status === "aprobado"
+                          ? t("status.approved")
+                          : entry.result_status === "en_riesgo"
+                            ? t("status.atRisk")
+                            : entry.result_status === "reprobado"
+                              ? t("status.failed")
+                              : "—"}
                       </span>
                     </td>
                   </tr>
@@ -781,17 +785,14 @@ export default function ReportForm({
           </table>
           {students.length > 0 && (
             <p className="border-t border-slate-100 px-3 py-2 text-xs text-slate-500">
-              Oral Test: máx 30 por casilla (1+2+3 = ORAL). CLASS máx 10. WRITTEN máx 100.
-              LEVEL % = promedio de CLASS, ORAL y WRITTEN.
+              {t("report.scoringHint")}
             </p>
           )}
         </div>
 
         {!students.length && (
           <Card className="mt-4">
-            <p className="text-sm text-slate-500">
-              Este curso no tiene estudiantes. El director debe registrarlos primero.
-            </p>
+            <p className="text-sm text-slate-500">{t("report.noStudents")}</p>
           </Card>
         )}
 
@@ -805,7 +806,7 @@ export default function ReportForm({
             onChange={(e) => setObservations(e.target.value)}
             rows={3}
             className="mt-2 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm disabled:bg-slate-100"
-            placeholder="Observaciones generales del grupo…"
+            placeholder={t("report.observationsPlaceholder")}
           />
         </Card>
 
@@ -817,7 +818,11 @@ export default function ReportForm({
               disabled={saving}
               onClick={() => persistEntries(true)}
             >
-              {saving ? "Guardando…" : directorMode ? "Guardar cambios" : "Guardar borrador"}
+              {saving
+                ? t("common.saving")
+                : directorMode
+                  ? t("report.saveChanges")
+                  : t("report.saveDraft")}
             </Button>
             {directorMode ? (
               <Button
@@ -826,7 +831,7 @@ export default function ReportForm({
                 disabled={saving}
                 onClick={updateReportPdf}
               >
-                {saving ? "Actualizando…" : "Actualizar informe"}
+                {saving ? t("report.updating") : t("report.updateReport")}
               </Button>
             ) : (
               <Button
@@ -835,7 +840,7 @@ export default function ReportForm({
                 disabled={saving}
                 onClick={submitReport}
               >
-                Enviar informe
+                {t("report.submit")}
               </Button>
             )}
           </div>

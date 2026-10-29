@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import { useLanguage } from "@/components/i18n/LanguageProvider";
 import { Button, Card } from "@/components/ui";
 
 type Session = {
@@ -15,6 +16,7 @@ type Session = {
 
 export function ConversationalSessionForm({ courseId }: { courseId: string }) {
   const router = useRouter();
+  const { t } = useLanguage();
   const [sessionDate, setSessionDate] = useState(() => new Date().toISOString().slice(0, 10));
   const [topic, setTopic] = useState("");
   const [dynamic, setDynamic] = useState("");
@@ -41,7 +43,7 @@ export function ConversationalSessionForm({ courseId }: { courseId: string }) {
 
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
-      setError((data as { error?: string }).error ?? "No se pudo crear la clase.");
+      setError((data as { error?: string }).error ?? t("conv.createError"));
       setBusy(false);
       return;
     }
@@ -58,13 +60,11 @@ export function ConversationalSessionForm({ courseId }: { courseId: string }) {
 
   return (
     <Card>
-      <h2 className="text-sm font-bold text-[var(--primary-dark)]">Nueva clase conversacional</h2>
-      <p className="mt-1 text-sm text-slate-600">
-        Registra la clase y luego califica Fluency, Accuracy, Self-Confidence, Grammar y Pronunciation.
-      </p>
+      <h2 className="text-sm font-bold text-[var(--primary-dark)]">{t("conv.newClass")}</h2>
+      <p className="mt-1 text-sm text-slate-600">{t("conv.newClassHint")}</p>
       <form onSubmit={submit} className="mt-4 grid gap-3 sm:grid-cols-2">
         <label className="text-sm">
-          <span className="font-medium text-slate-700">Fecha</span>
+          <span className="font-medium text-slate-700">{t("conv.date")}</span>
           <input
             type="date"
             required
@@ -74,7 +74,7 @@ export function ConversationalSessionForm({ courseId }: { courseId: string }) {
           />
         </label>
         <label className="text-sm">
-          <span className="font-medium text-slate-700">Nº de clase (opcional)</span>
+          <span className="font-medium text-slate-700">{t("conv.classNumber")}</span>
           <input
             type="number"
             min={1}
@@ -85,7 +85,7 @@ export function ConversationalSessionForm({ courseId }: { courseId: string }) {
           />
         </label>
         <label className="text-sm sm:col-span-2">
-          <span className="font-medium text-slate-700">Topic / tema</span>
+          <span className="font-medium text-slate-700">{t("conv.topic")}</span>
           <input
             required
             value={topic}
@@ -95,7 +95,7 @@ export function ConversationalSessionForm({ courseId }: { courseId: string }) {
           />
         </label>
         <label className="text-sm sm:col-span-2">
-          <span className="font-medium text-slate-700">Dynamic (opcional)</span>
+          <span className="font-medium text-slate-700">{t("conv.dynamic")}</span>
           <input
             value={dynamic}
             onChange={(e) => setDynamic(e.target.value)}
@@ -106,7 +106,7 @@ export function ConversationalSessionForm({ courseId }: { courseId: string }) {
         {error ? <p className="sm:col-span-2 text-sm text-red-600">{error}</p> : null}
         <div className="sm:col-span-2">
           <Button type="submit" disabled={busy}>
-            {busy ? "Creando…" : "Crear y calificar"}
+            {busy ? t("common.creating") : t("conv.createGrade")}
           </Button>
         </div>
       </form>
@@ -121,11 +121,13 @@ export function ConversationalSessionsList({
   sessions: Session[];
 }) {
   const router = useRouter();
+  const { t, locale } = useLanguage();
+  const dateLocale = locale === "es" ? "es-VE" : "en-US";
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   async function remove(sessionId: string) {
-    if (!confirm("¿Eliminar esta clase y sus calificaciones?")) return;
+    if (!confirm(t("conv.deleteConfirm"))) return;
     setBusyId(sessionId);
     setError(null);
 
@@ -134,7 +136,7 @@ export function ConversationalSessionsList({
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
-      setError((data as { error?: string }).error ?? "No se pudo eliminar.");
+      setError((data as { error?: string }).error ?? t("conv.deleteError"));
       setBusyId(null);
       return;
     }
@@ -146,7 +148,7 @@ export function ConversationalSessionsList({
   if (!sessions.length) {
     return (
       <p className="rounded-2xl border border-dashed border-slate-200 bg-white p-6 text-sm text-slate-600">
-        Aún no hay clases conversacionales en este grupo. Crea la primera arriba.
+        {t("conv.emptySessions")}
       </p>
     );
   }
@@ -155,7 +157,7 @@ export function ConversationalSessionsList({
     <div className="rounded-2xl border border-slate-200 bg-white shadow-[var(--shadow-sm)]">
       <div className="border-b border-slate-100 px-4 py-3">
         <h2 className="text-sm font-bold uppercase tracking-wide text-[var(--primary-dark)]">
-          Conversational English — clases
+          {t("conv.sessionsTitle")}
         </h2>
       </div>
       {error ? <p className="px-4 pt-3 text-sm text-red-600">{error}</p> : null}
@@ -166,14 +168,14 @@ export function ConversationalSessionsList({
               <th className="px-3 py-2 text-left">DATE</th>
               <th className="px-3 py-2 text-left">TOPICS</th>
               <th className="px-3 py-2 text-left">DYNAMIC</th>
-              <th className="px-3 py-2 text-left">Acciones</th>
+              <th className="px-3 py-2 text-left">{t("common.actions")}</th>
             </tr>
           </thead>
           <tbody>
             {sessions.map((s) => (
               <tr key={s.id} className="border-t border-slate-100">
                 <td className="px-3 py-2 whitespace-nowrap text-slate-700">
-                  {new Date(s.session_date + "T12:00:00").toLocaleDateString("es-VE")}
+                  {new Date(s.session_date + "T12:00:00").toLocaleDateString(dateLocale)}
                 </td>
                 <td className="px-3 py-2 text-slate-800">
                   {s.class_number ? `CLASS ${s.class_number}: ` : ""}
@@ -186,7 +188,7 @@ export function ConversationalSessionsList({
                       href={`/profesor/conversacional/sesion/${s.id}`}
                       className="font-semibold text-[var(--primary)] underline"
                     >
-                      Calificar
+                      {t("conv.grade")}
                     </Link>
                     <button
                       type="button"
@@ -194,7 +196,7 @@ export function ConversationalSessionsList({
                       onClick={() => void remove(s.id)}
                       className="text-xs font-medium text-red-600 hover:underline disabled:opacity-50"
                     >
-                      Eliminar
+                      {t("common.delete")}
                     </button>
                   </div>
                 </td>

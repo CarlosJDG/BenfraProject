@@ -14,6 +14,7 @@ import {
 import { friendlyDbError } from "@/lib/db-errors";
 import { isValidDocumentId, normalizeDocumentId } from "@/lib/identity";
 import { composeFullName, parseFullNameParts } from "@/lib/person-name";
+import { useLanguage } from "@/components/i18n/LanguageProvider";
 import { BackLink, Button, Card } from "@/components/ui";
 import {
   IMPORT_TEMPLATES,
@@ -68,6 +69,7 @@ export default function GrupoDetalle({
   const router = useRouter();
   const supabase = createClient();
   const confirm = useConfirm();
+  const { t } = useLanguage();
   const [students, setStudents] = useState(initialStudents);
   const [portalAccess, setPortalAccess] = useState(portalAccessByCi);
   const [savedPortalAccess, setSavedPortalAccess] = useState(portalAccessByCi);
@@ -134,19 +136,19 @@ export default function GrupoDetalle({
     setError(null);
 
     if (!ci.trim()) {
-      setError("El documento de identidad es obligatorio para el portal del estudiante.");
+      setError(t("group.docRequired"));
       setLoading(false);
       return;
     }
 
     if (!isValidDocumentId(ci)) {
-      setError("Documento inválido.");
+      setError(t("group.invalidDoc"));
       setLoading(false);
       return;
     }
 
     if (!firstNames.trim() || !paternalSurname.trim()) {
-      setError("Completa nombres y apellido paterno.");
+      setError(t("group.completeName"));
       setLoading(false);
       return;
     }
@@ -167,14 +169,14 @@ export default function GrupoDetalle({
     const result = await res.json();
 
     if (!res.ok) {
-      setError(friendlyDbError(result.error ?? "No se pudo agregar el estudiante."));
+      setError(friendlyDbError(result.error ?? t("group.addError")));
       setLoading(false);
       return;
     }
 
     const data = result.student;
     if (!data) {
-      setError("No se pudo agregar el estudiante.");
+      setError(t("group.addError"));
       setLoading(false);
       return;
     }
@@ -227,13 +229,13 @@ export default function GrupoDetalle({
     setError(null);
 
     if (!isValidDocumentId(editCi)) {
-      setError("Documento inválido.");
+      setError(t("group.invalidDoc"));
       setLoading(false);
       return;
     }
 
     if (!editFirstNames.trim() || !editPaternalSurname.trim()) {
-      setError("Completa nombres y apellido paterno.");
+      setError(t("group.completeName"));
       setLoading(false);
       return;
     }
@@ -252,7 +254,7 @@ export default function GrupoDetalle({
     });
     const result = await res.json();
     if (!res.ok) {
-      setError(friendlyDbError(result.error ?? "No se pudo guardar."));
+      setError(friendlyDbError(result.error ?? t("group.saveError")));
       setLoading(false);
       return;
     }
@@ -277,7 +279,7 @@ export default function GrupoDetalle({
 
   async function togglePortalAccess(student: Student) {
     if (!student.ci) {
-      setError("Registra un documento antes de gestionar el acceso al portal.");
+      setError(t("group.portalDocRequired"));
       return;
     }
     const key = portalKey(student.ci);
@@ -314,7 +316,7 @@ export default function GrupoDetalle({
     });
     const result = await res.json();
     if (!res.ok) {
-      setError(friendlyDbError(result.error ?? "No se pudo guardar el acceso al portal."));
+      setError(friendlyDbError(result.error ?? t("group.portalSaveError")));
       setSavingPortalAccess(false);
       return;
     }
@@ -327,15 +329,15 @@ export default function GrupoDetalle({
   async function moveStudent(studentId: string) {
     const targetCourseId = moveTarget[studentId];
     if (!targetCourseId) {
-      setError("Selecciona el grupo destino.");
+      setError(t("group.selectTarget"));
       return;
     }
 
     const ok = await confirm({
-      title: "Mover estudiante",
+      title: t("group.moveTitle"),
       message:
-        "El alumno conservará su documento y récord. Se asignará al final de la lista del nuevo grupo.",
-      confirmLabel: "Mover",
+        t("group.moveMsg"),
+      confirmLabel: t("common.move"),
     });
     if (!ok) return;
 
@@ -347,7 +349,7 @@ export default function GrupoDetalle({
     });
     const result = await res.json();
     if (!res.ok) {
-      setError(friendlyDbError(result.error ?? "No se pudo mover."));
+      setError(friendlyDbError(result.error ?? t("group.moveError")));
       setLoading(false);
       return;
     }
@@ -359,9 +361,9 @@ export default function GrupoDetalle({
 
   async function removeStudent(id: string) {
     const ok = await confirm({
-      title: "Eliminar estudiante",
-      message: "¿Eliminar este estudiante del grupo? La lista se renumerará desde 1.",
-      confirmLabel: "Eliminar",
+      title: t("group.removeTitle"),
+      message: t("group.removeMsg"),
+      confirmLabel: t("common.delete"),
       variant: "danger",
     });
     if (!ok) return;
@@ -373,7 +375,7 @@ export default function GrupoDetalle({
     });
     const result = await res.json();
     if (!res.ok) {
-      setError(friendlyDbError(result.error ?? "No se pudo eliminar."));
+      setError(friendlyDbError(result.error ?? t("group.removeError")));
       return;
     }
     setStudents(result.students ?? []);
@@ -398,7 +400,7 @@ export default function GrupoDetalle({
       setError(
         friendlyDbError(
           updError.message +
-            " — Si falla, ejecuta la migración 018_historical_scores_avanzado.sql en Supabase."
+            t("group.migrationHint")
         )
       );
       setSavingLevel(false);
@@ -425,7 +427,7 @@ export default function GrupoDetalle({
     });
     const result = await res.json();
     if (!res.ok) {
-      setError(friendlyDbError(result.error ?? "No se pudo actualizar el grupo."));
+      setError(friendlyDbError(result.error ?? t("group.updateError")));
       setSavingCourse(false);
       return;
     }
@@ -437,11 +439,11 @@ export default function GrupoDetalle({
   async function toggleActive() {
     const newActive = !course.is_active;
     const ok = await confirm({
-      title: newActive ? "Reactivar grupo" : "Archivar grupo",
+      title: newActive ? t("group.reactivateTitle") : t("group.archiveTitle"),
       message: newActive
-        ? "¿Reactivar este grupo? Volverá a aparecer para el profesor asignado."
-        : "¿Archivar este grupo? El profesor ya no lo verá. Puedes reasignarlo a otro profesor y reactivarlo cuando quieras.",
-      confirmLabel: newActive ? "Reactivar" : "Archivar",
+        ? t("group.reactivateMsg")
+        : t("group.archiveMsg"),
+      confirmLabel: newActive ? t("group.reactivateConfirm") : t("group.archiveConfirm"),
       variant: newActive ? "default" : "danger",
     });
     if (!ok) return;
@@ -453,7 +455,7 @@ export default function GrupoDetalle({
     });
     const result = await res.json();
     if (!res.ok) {
-      setError(friendlyDbError(result.error ?? "No se pudo actualizar."));
+      setError(friendlyDbError(result.error ?? t("group.updateStatusError")));
       return;
     }
     router.refresh();
@@ -461,21 +463,21 @@ export default function GrupoDetalle({
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">
-      <BackLink href="/director" label="Panel" />
+      <BackLink href="/director" label={t("group.backPanel")} />
 
       <Card>
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <p className="text-sm font-bold uppercase tracking-wide text-[var(--primary)]">
-              Grupo · {programGroupLabel(course.program_group)}
+              {t("group.badge", { label: programGroupLabel(course.program_group) })}
             </p>
             <h2 className="mt-1 text-xl font-bold text-[var(--primary-dark)]">
-              Nivel {String(course.level_number).padStart(2, "0")}
+              {t("common.levelN", { n: String(course.level_number).padStart(2, "0") })}
             </h2>
             <p className="text-sm font-medium text-slate-600">{book}</p>
             <p className="mt-2 text-sm text-slate-600">🕐 {course.schedule_time}</p>
-            <p className="text-sm text-slate-600">👤 Profesor: {teacherName}</p>
-            <p className="text-sm text-slate-500">Periodo: {course.academic_period}</p>
+            <p className="text-sm text-slate-600">👤 {t("group.teacherLine", { name: teacherName })}</p>
+            <p className="text-sm text-slate-500">{t("group.periodLine", { period: course.academic_period })}</p>
           </div>
           <span
             className={`rounded-full px-3 py-1 text-xs font-semibold ${
@@ -484,35 +486,34 @@ export default function GrupoDetalle({
                 : "bg-gray-100 text-gray-600"
             }`}
           >
-            {course.is_active ? "Activo" : "Archivado"}
+            {course.is_active ? t("common.active") : t("common.archived")}
           </span>
         </div>
         <div className="mt-4 flex flex-wrap gap-2">
           <a href={PDF_LINKS.template(course.id)} download>
             <Button type="button" variant="secondary">
-              Descargar plantilla PDF
+              {t("group.downloadTemplate")}
             </Button>
           </a>
           <Button
             variant={course.is_active ? "secondary" : "primary"}
             onClick={toggleActive}
           >
-            {course.is_active ? "Archivar grupo" : "Reactivar grupo"}
+            {course.is_active ? t("group.archive") : t("group.reactivate")}
           </Button>
         </div>
       </Card>
 
       <Card>
         <h3 className="mb-1 font-semibold text-[var(--primary-dark)]">
-          Editar grupo (nivel, horario, profesor)
+          {t("group.editTitle")}
         </h3>
         <p className="mb-4 text-sm text-slate-500">
-          Para rotación de profesores, selecciona el nuevo docente y guarda. El grupo queda activo
-          para el profesor elegido.
+          {t("group.editHint")}
         </p>
         <form onSubmit={saveCourseInfo} className="grid gap-3 sm:grid-cols-2">
           <label className="block text-sm sm:col-span-2">
-            Profesor asignado
+            {t("group.assignedTeacher")}
             <select
               required
               value={editTeacherId}
@@ -527,7 +528,7 @@ export default function GrupoDetalle({
             </select>
           </label>
           <label className="block text-sm">
-            Programa
+            {t("common.program")}
             <select
               value={editProgramGroup}
               onChange={(e) => setEditProgramGroup(e.target.value as ProgramGroupId)}
@@ -541,7 +542,7 @@ export default function GrupoDetalle({
             </select>
           </label>
           <label className="block text-sm">
-            Nivel
+            {t("table.level")}
             <select
               value={editLevelNumber}
               onChange={(e) => handleLevelChange(Number(e.target.value))}
@@ -549,13 +550,13 @@ export default function GrupoDetalle({
             >
               {availableLevels.map((l) => (
                 <option key={l.level_number} value={l.level_number}>
-                  Nivel {String(certificationDisplayLevel(l.level_number)).padStart(2, "0")}
+                  {t("common.levelN", { n: String(certificationDisplayLevel(l.level_number)).padStart(2, "0") })}
                 </option>
               ))}
             </select>
           </label>
           <label className="block text-sm sm:col-span-2">
-            Horario
+            {t("common.schedule")}
             <input
               required
               value={editSchedule}
@@ -564,22 +565,21 @@ export default function GrupoDetalle({
             />
           </label>
           <Button type="submit" disabled={savingCourse} className="sm:col-span-2">
-            {savingCourse ? "Guardando…" : "Guardar cambios del grupo"}
+            {savingCourse ? t("common.saving") : t("group.saveCourse")}
           </Button>
         </form>
       </Card>
 
       <Card>
         <h3 className="mb-1 font-semibold text-[var(--primary-dark)]">
-          Libro y unidades de estudio
+          {t("group.bookUnitsTitle")}
         </h3>
         <p className="mb-4 text-sm text-slate-500">
-          Edita el libro y las unidades de este nivel (ejemplo: 1-2-3-4). Se aplica al plan de
-          estudio del nivel {String(editLevelNumber).padStart(2, "0")}.
+          {t("group.bookUnitsHint", { n: String(editLevelNumber).padStart(2, "0") })}
         </p>
         <form onSubmit={saveLevelInfo} className="grid gap-3 sm:grid-cols-2">
           <label className="block text-sm sm:col-span-2">
-            Libro
+            {t("common.book")}
             <input
               required
               value={book}
@@ -588,7 +588,7 @@ export default function GrupoDetalle({
             />
           </label>
           <label className="block text-sm sm:col-span-2">
-            Unidades de estudio
+            {t("group.studyUnits")}
             <input
               required
               value={units}
@@ -598,18 +598,17 @@ export default function GrupoDetalle({
             />
           </label>
           <Button type="submit" disabled={savingLevel} className="sm:col-span-2">
-            {savingLevel ? "Guardando…" : "Guardar libro y unidades"}
+            {savingLevel ? t("common.saving") : t("group.saveBookUnits")}
           </Button>
         </form>
       </Card>
 
       <Card>
         <h3 className="mb-1 font-semibold text-[var(--primary-dark)]">
-          Base de alumnos ({students.length})
+          {t("group.studentsBase", { n: students.length })}
         </h3>
         <p className="mb-4 text-sm text-slate-500">
-          Agrega, edita, mueve de grupo o inhabilita el acceso al portal si el alumno no está
-          solvente. Al eliminar, la columna Nº se renumerará desde 1.
+          {t("group.studentsHint")}
         </p>
 
         {students.length > 0 && (
@@ -617,11 +616,11 @@ export default function GrupoDetalle({
             <table className="text-sm">
               <thead className="bg-slate-100 text-left">
                 <tr>
-                  <th className="px-3 py-2">Nº</th>
-                  <th className="px-3 py-2">Documento</th>
-                  <th className="px-3 py-2">Teléfono / WhatsApp</th>
-                  <th className="px-3 py-2">Nombre</th>
-                  <th className="px-3 py-2">Portal</th>
+                  <th className="px-3 py-2">{t("table.number")}</th>
+                  <th className="px-3 py-2">{t("common.document")}</th>
+                  <th className="px-3 py-2">{t("table.phone")}</th>
+                  <th className="px-3 py-2">{t("common.name")}</th>
+                  <th className="px-3 py-2">{t("student.portal")}</th>
                   <th className="px-3 py-2"></th>
                 </tr>
               </thead>
@@ -637,45 +636,45 @@ export default function GrupoDetalle({
                             value={editCi}
                             onChange={(e) => setEditCi(e.target.value.toUpperCase())}
                             className="input-field text-sm"
-                            placeholder="Documento"
+                            placeholder={t("common.document")}
                           />
                           <input
                             type="tel"
                             value={editPhone}
                             onChange={(e) => setEditPhone(e.target.value)}
                             className="input-field text-sm"
-                            placeholder="Teléfono"
+                            placeholder={t("common.phoneShort")}
                           />
                           <input
                             required
                             value={editFirstNames}
                             onChange={(e) => setEditFirstNames(e.target.value)}
                             className="input-field text-sm sm:col-span-2"
-                            placeholder="Nombres"
+                            placeholder={t("common.firstNames")}
                           />
                           <input
                             required
                             value={editPaternalSurname}
                             onChange={(e) => setEditPaternalSurname(e.target.value)}
                             className="input-field text-sm"
-                            placeholder="Apellido paterno"
+                            placeholder={t("common.paternalSurname")}
                           />
                           <input
                             value={editMaternalSurname}
                             onChange={(e) => setEditMaternalSurname(e.target.value)}
                             className="input-field text-sm"
-                            placeholder="Apellido materno"
+                            placeholder={t("common.maternalSurname")}
                           />
                           <div className="flex gap-2 sm:col-span-2">
                             <Button type="submit" disabled={loading}>
-                              Guardar
+                              {t("common.save")}
                             </Button>
                             <Button
                               type="button"
                               variant="secondary"
                               onClick={() => setEditingId(null)}
                             >
-                              Cancelar
+                              {t("common.cancel")}
                             </Button>
                           </div>
                         </form>
@@ -698,8 +697,8 @@ export default function GrupoDetalle({
                             }`}
                           >
                             {portalAccess[portalKey(s.ci)] !== false
-                              ? "Habilitado"
-                              : "Bloqueado"}
+                              ? t("common.enabled")
+                              : t("common.blocked")}
                           </span>
                         ) : (
                           "—"
@@ -713,7 +712,7 @@ export default function GrupoDetalle({
                               onClick={() => startEdit(s)}
                               className="mr-2 text-xs font-semibold text-[var(--primary)] hover:underline"
                             >
-                              Editar
+                              {t("common.edit")}
                             </button>
                             <button
                               type="button"
@@ -721,15 +720,15 @@ export default function GrupoDetalle({
                               className="mr-2 text-xs font-semibold text-amber-700 hover:underline"
                             >
                               {portalAccess[portalKey(s.ci!)] !== false
-                                ? "Bloquear portal"
-                                : "Habilitar portal"}
+                                ? t("group.blockPortal")
+                                : t("group.enablePortal")}
                             </button>
                             <button
                               type="button"
                               onClick={() => removeStudent(s.id)}
                               className="text-xs text-red-600 hover:underline"
                             >
-                              Eliminar
+                              {t("common.delete")}
                             </button>
                           </div>
                           {otherCourses.length > 0 ? (
@@ -744,7 +743,7 @@ export default function GrupoDetalle({
                                 }
                                 className="max-w-[140px] rounded border border-slate-300 px-1 py-0.5 text-xs"
                               >
-                                <option value="">Mover a…</option>
+                                <option value="">{t("group.moveTo")}</option>
                                 {otherCourses.map((c) => (
                                   <option key={c.id} value={c.id}>
                                     {c.label}
@@ -757,7 +756,7 @@ export default function GrupoDetalle({
                                 onClick={() => moveStudent(s.id)}
                                 className="text-xs font-semibold text-[var(--primary)] hover:underline disabled:opacity-50"
                               >
-                                Mover
+                                {t("common.move")}
                               </button>
                             </div>
                           ) : null}
@@ -774,14 +773,14 @@ export default function GrupoDetalle({
         {portalAccessDirty ? (
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3">
             <p className="text-sm text-amber-900">
-              Tienes cambios de acceso al portal sin guardar. Pulsa guardar para aplicarlos.
+              {t("group.portalDirty")}
             </p>
             <Button
               type="button"
               onClick={() => void savePortalAccess()}
               disabled={savingPortalAccess}
             >
-              {savingPortalAccess ? "Guardando…" : "Guardar acceso al portal"}
+              {savingPortalAccess ? t("common.saving") : t("group.savePortalAccess")}
             </Button>
           </div>
         ) : null}
@@ -789,7 +788,7 @@ export default function GrupoDetalle({
         <form onSubmit={addStudent} className="grid gap-3 sm:grid-cols-2">
           <input
             required
-            placeholder="Documento"
+            placeholder={t("common.document")}
             value={ci}
             onChange={(e) => setCi(e.target.value.toUpperCase())}
             className="input-field text-sm"
@@ -797,7 +796,7 @@ export default function GrupoDetalle({
           />
           <input
             type="tel"
-            placeholder="Teléfono"
+            placeholder={t("common.phoneShort")}
             value={phoneWhatsapp}
             onChange={(e) => setPhoneWhatsapp(e.target.value)}
             className="input-field text-sm"
@@ -805,27 +804,27 @@ export default function GrupoDetalle({
           />
           <input
             required
-            placeholder="Nombres"
+            placeholder={t("common.firstNames")}
             value={firstNames}
             onChange={(e) => setFirstNames(e.target.value)}
             className="input-field text-sm sm:col-span-2"
           />
           <input
             required
-            placeholder="Apellido paterno"
+            placeholder={t("common.paternalSurname")}
             value={paternalSurname}
             onChange={(e) => setPaternalSurname(e.target.value)}
             className="input-field text-sm"
           />
           <input
-            placeholder="Apellido materno"
+            placeholder={t("common.maternalSurname")}
             value={maternalSurname}
             onChange={(e) => setMaternalSurname(e.target.value)}
             className="input-field text-sm"
           />
           {(firstNames || paternalSurname || maternalSurname) && (
             <p className="text-xs text-slate-500 sm:col-span-2">
-              En el reporte aparecerá:{" "}
+              {t("group.reportNamePreview")}{" "}
               <strong>
                 {composeFullName({ firstNames, paternalSurname, maternalSurname }) || "—"}
               </strong>
@@ -833,10 +832,10 @@ export default function GrupoDetalle({
           )}
           <div className="flex flex-wrap gap-2 sm:col-span-2">
             <Button type="submit" disabled={loading}>
-              + Agregar estudiante
+              {t("group.addStudent")}
             </Button>
             <SpreadsheetImportButton
-              label="Cargar lista"
+              label={t("common.loadList")}
               apiPath="/api/director/import/students"
               bodyExtra={{ defaultCourseId: course.id }}
               templateHref={IMPORT_TEMPLATES.students.href}
@@ -851,17 +850,16 @@ export default function GrupoDetalle({
 
       <Card>
         <h3 className="mb-1 font-semibold text-[var(--primary-dark)]">
-          Récord académico (notas anteriores)
+          {t("group.recordTitle")}
         </h3>
         <p className="mb-3 text-sm text-slate-500">
-          Para cargar notas de niveles previos de un alumno (construir su certificación), abre su
-          ficha por documento.
+          {t("group.recordHint")}
         </p>
         <Link
           href="/director/record"
           className="inline-flex rounded-xl bg-[var(--primary)] px-4 py-2.5 text-sm font-semibold text-white"
         >
-          Ir a cargar récord académico
+          {t("group.goRecord")}
         </Link>
       </Card>
     </div>

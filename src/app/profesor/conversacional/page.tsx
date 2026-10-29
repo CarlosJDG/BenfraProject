@@ -3,9 +3,11 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { getTeacherActiveCourses } from "@/lib/queries";
 import { programGroupLabel } from "@/lib/program-groups";
+import { getT } from "@/lib/i18n/get-t";
 import { PageHeader } from "@/components/ui";
 
 export default async function ProfesorConversacionalIndexPage() {
+  const t = await getT();
   const supabase = await createClient();
   const {
     data: { user },
@@ -23,11 +25,11 @@ export default async function ProfesorConversacionalIndexPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Conversacional" />
+      <PageHeader title={t("conv.pageTitle")} />
 
       {!courses.length ? (
         <p className="rounded-2xl border border-dashed border-slate-200 bg-white p-6 text-sm text-slate-600">
-          No tienes grupos asignados. El director debe crearte un curso primero.
+          {t("conv.noGroups")}
         </p>
       ) : (
         <div className="grid gap-4 sm:grid-cols-2">
@@ -41,13 +43,15 @@ export default async function ProfesorConversacionalIndexPage() {
                 {programGroupLabel(course.program_group)}
               </p>
               <h2 className="mt-1 text-xl font-bold text-[var(--primary-dark)]">
-                Nivel {String(course.level_number).padStart(2, "0")}
+                {t("common.levelN", {
+                  n: String(course.level_number).padStart(2, "0"),
+                })}
               </h2>
               <p className="mt-1 text-sm text-slate-600">
                 {course.levels?.book_name} · {course.schedule_time}
               </p>
               <p className="mt-3 text-sm font-semibold text-[var(--primary)]">
-                Gestionar clases →
+                {t("conv.manageClasses")}
               </p>
             </Link>
           ))}

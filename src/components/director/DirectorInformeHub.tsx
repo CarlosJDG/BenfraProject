@@ -7,17 +7,19 @@ import { ReportDocumentsPanel } from "@/components/ReportDocumentsPanel";
 import { TeacherSendPanel } from "@/components/TeacherSendPanel";
 import { StudentSendPanel } from "@/components/StudentSendPanel";
 import { TeacherWhatsAppEditor } from "@/components/TeacherWhatsAppEditor";
+import { useLanguage } from "@/components/i18n/LanguageProvider";
+import type { MessageKey } from "@/lib/i18n/dictionaries";
 import type { ReportStudentSummary } from "@/lib/report-student-summary";
 import { programGroupLabel } from "@/lib/program-groups";
 import { BackLink, Card } from "@/components/ui";
 
 export type InformeTab = "calificaciones" | "retroalimentacion" | "documentos" | "envios";
 
-const TABS: { id: InformeTab; label: string }[] = [
-  { id: "calificaciones", label: "Calificaciones" },
-  { id: "retroalimentacion", label: "Retroalimentación" },
-  { id: "documentos", label: "Documentos PDF" },
-  { id: "envios", label: "Envíos" },
+const TAB_KEYS: { id: InformeTab; labelKey: MessageKey }[] = [
+  { id: "calificaciones", labelKey: "hub.grades" },
+  { id: "retroalimentacion", labelKey: "hub.feedback" },
+  { id: "documentos", labelKey: "hub.pdfDocs" },
+  { id: "envios", labelKey: "hub.sends" },
 ];
 
 export function DirectorInformeHub({
@@ -59,11 +61,12 @@ export function DirectorInformeHub({
 }) {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const { t } = useLanguage();
   const tabParam = searchParams.get("tab") as InformeTab | "whatsapp" | null;
   const activeTab =
     tabParam === "whatsapp"
       ? "envios"
-      : TABS.some((t) => t.id === tabParam)
+      : TAB_KEYS.some((tab) => tab.id === tabParam)
         ? tabParam!
         : "calificaciones";
 
@@ -76,17 +79,22 @@ export function DirectorInformeHub({
 
   return (
     <div className="mx-auto max-w-5xl space-y-6">
-      <BackLink href={backHref} label="Volver" />
+      <BackLink href={backHref} label={t("common.back")} />
 
       <header>
         <p className="text-xs font-bold uppercase tracking-wide text-[var(--primary)]">
-          Gestión del informe
+          {t("hub.manageReport")}
         </p>
         <h1 className="mt-1 text-2xl font-bold text-[var(--primary-dark)]">
-          {groupLabel} · Nivel {String(levelNumber).padStart(2, "0")}
+          {groupLabel} ·{" "}
+          {t("common.levelN", { n: String(levelNumber).padStart(2, "0") })}
         </h1>
         <p className="mt-1 text-sm text-slate-600">
-          Profesor: {teacherName} · {scheduleTime} · {bookName}
+          {t("hub.teacherLine", {
+            name: teacherName,
+            schedule: scheduleTime,
+            book: bookName,
+          })}
         </p>
         <div className="mt-2 flex flex-wrap gap-2">
           <span
@@ -94,18 +102,18 @@ export function DirectorInformeHub({
               submitted ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-800"
             }`}
           >
-            {submitted ? "Enviado" : "Borrador"}
+            {submitted ? t("status.submitted") : t("status.draft")}
           </span>
           {feedbackSentAt ? (
             <span className="rounded-full bg-blue-100 px-2.5 py-0.5 text-xs font-semibold text-blue-800">
-              Retroalimentación enviada
+              {t("hub.feedbackSent")}
             </span>
           ) : null}
         </div>
       </header>
 
       <nav className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
-        {TABS.map((tab) => (
+        {TAB_KEYS.map((tab) => (
           <button
             key={tab.id}
             type="button"
@@ -121,7 +129,7 @@ export function DirectorInformeHub({
                 activeTab === tab.id ? "text-[var(--primary)]" : "text-slate-700"
               }`}
             >
-              {tab.label}
+              {t(tab.labelKey)}
             </p>
           </button>
         ))}
@@ -130,7 +138,7 @@ export function DirectorInformeHub({
       <Card className="overflow-hidden border-[var(--border)] bg-white p-0">
         <div className="border-b border-slate-100 bg-slate-50/80 px-4 py-3">
           <h2 className="font-semibold text-[var(--primary-dark)]">
-            {TABS.find((t) => t.id === activeTab)?.label}
+            {t(TAB_KEYS.find((tab) => tab.id === activeTab)!.labelKey)}
           </h2>
         </div>
         <div className="p-4 sm:p-6">
