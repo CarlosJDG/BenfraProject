@@ -11,6 +11,7 @@ import { ModalActionButton, ModalActionGrid, ModalInfoBox } from "@/components/M
 import { PanelSection } from "@/components/ProfilePanel";
 import { QuickStat, QuickStatRow } from "@/components/ActionCenter";
 import { StudentRankingPanel } from "@/components/ranking/StudentRankingPanel";
+import { useLanguage } from "@/components/i18n/LanguageProvider";
 import type { RankingPeriodView } from "@/lib/student-ranking";
 import { Card } from "@/components/ui";
 
@@ -62,42 +63,46 @@ export function DirectorPanelShell({
 }) {
   const [courseModal, setCourseModal] = useState<Course | null>(null);
   const [reportModal, setReportModal] = useState<Report | null>(null);
+  const { t } = useLanguage();
 
   return (
     <>
       <div className="space-y-5">
         <header>
-          <h1 className="text-xl font-bold text-[var(--primary-dark)]">Consolidado</h1>
-          <p className="mt-1 text-sm text-slate-600">Hola, {firstName}</p>
+          <h1 className="text-xl font-bold text-[var(--primary-dark)]">{t("director.consolidated")}</h1>
+          <p className="mt-1 text-sm text-slate-600">{t("director.hello", { name: firstName })}</p>
         </header>
 
         <QuickStatRow>
-          <QuickStat label="Grupos" value={courses.length} tone="primary" />
-          <QuickStat label="Enviados" value={stats.enviados} tone="success" />
-          <QuickStat label="Borradores" value={stats.pendientes} tone="warning" />
+          <QuickStat label={t("director.groups")} value={courses.length} tone="primary" />
+          <QuickStat label={t("director.submitted")} value={stats.enviados} tone="success" />
+          <QuickStat label={t("director.drafts")} value={stats.pendientes} tone="warning" />
           <QuickStat
-            label="Riesgo / Reprob."
+            label={t("director.riskFail")}
             value={stats.enRiesgo + stats.reprobados}
             tone="accent"
           />
         </QuickStatRow>
 
-        <StudentRankingPanel ranking={ranking} history={rankingHistory} showHistory />
+        <StudentRankingPanel
+          ranking={ranking}
+          history={rankingHistory}
+          showHistory
+          variant="institution"
+        />
 
-        <PanelSection id="grupos" title="Grupos y horarios" accent="primary">
+        <PanelSection id="grupos" title={t("director.groupsSchedule")} accent="primary">
           {!courses.length ? (
-            <ModalInfoBox tone="warning">
-              No hay grupos registrados. Usa <strong>Nuevo grupo</strong> en el menú lateral.
-            </ModalInfoBox>
+            <ModalInfoBox tone="warning">{t("director.noGroups")}</ModalInfoBox>
           ) : (
             <div className="data-table-wrap data-table-wrap--sticky">
               <table className="text-sm">
                 <thead className="text-left">
                   <tr>
-                    <th className="px-3 py-2">Grupo</th>
-                    <th className="px-3 py-2">Nivel</th>
-                    <th className="px-3 py-2">Profesor</th>
-                    <th className="px-3 py-2">Alumnos</th>
+                    <th className="px-3 py-2">{t("director.group")}</th>
+                    <th className="px-3 py-2">{t("director.level")}</th>
+                    <th className="px-3 py-2">{t("director.teacher")}</th>
+                    <th className="px-3 py-2">{t("director.students")}</th>
                     <th className="px-3 py-2"></th>
                   </tr>
                 </thead>
@@ -114,7 +119,7 @@ export function DirectorPanelShell({
                           onClick={() => setCourseModal(c)}
                           className="benfra-btn benfra-btn--primary !px-3 !py-1.5 !text-xs"
                         >
-                          Acciones
+                          {t("director.actions")}
                         </button>
                       </td>
                     </tr>
@@ -125,13 +130,13 @@ export function DirectorPanelShell({
           )}
         </PanelSection>
 
-        <PanelSection id="informes" title="Consolidado de informes" accent="navy">
+        <PanelSection id="informes" title={t("director.reportsConsolidated")} accent="navy">
           <div className="data-table-wrap data-table-wrap--sticky">
             <table className="text-sm">
               <thead className="text-left">
                 <tr>
-                  <th className="px-3 py-2">Profesor</th>
-                  <th className="px-3 py-2">Grupo</th>
+                  <th className="px-3 py-2">{t("director.teacher")}</th>
+                  <th className="px-3 py-2">{t("director.group")}</th>
                   <th className="px-3 py-2">Nivel</th>
                   <th className="px-3 py-2">Estado</th>
                   <th className="px-3 py-2"></th>
@@ -163,14 +168,14 @@ export function DirectorPanelShell({
                             href={`/director/informe/${r.id}`}
                             className="benfra-btn benfra-btn--accent !px-3 !py-1.5 !text-xs"
                           >
-                            Gestionar
+                            {t("director.manage")}
                           </Link>
                           <button
                             type="button"
                             onClick={() => setReportModal(r)}
                             className="benfra-btn benfra-btn--outline !px-2.5 !py-1.5 !text-xs"
-                            aria-label="Más opciones del informe"
-                            title="Más opciones"
+                            aria-label={t("director.moreReportOptions")}
+                            title={t("director.moreReportOptions")}
                           >
                             ···
                           </button>

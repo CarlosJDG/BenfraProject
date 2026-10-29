@@ -9,8 +9,8 @@ import { DeveloperWatermark } from "@/components/DeveloperWatermark";
 import { SidebarGreeting } from "@/components/SidebarGreeting";
 import { StudentSignOutButton } from "@/components/estudiante/StudentSignOutButton";
 import { NavIcon } from "@/components/NavIcon";
+import { useLanguage } from "@/components/i18n/LanguageProvider";
 import { groupNavBySection, isNavActive, navAccentStyles, type NavItem } from "@/lib/nav";
-import { TAGLINE } from "@/lib/program-groups";
 
 function SidebarContent({
   role,
@@ -24,6 +24,7 @@ function SidebarContent({
   onNavigate?: () => void;
 }) {
   const pathname = usePathname();
+  const { t } = useLanguage();
   const sections = groupNavBySection(navItems);
   const firstName = userName.split(/\s+/).filter(Boolean)[0] ?? userName;
 
@@ -44,13 +45,13 @@ function SidebarContent({
             <span className="absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full border-2 border-[var(--primary-dark)] bg-emerald-400" />
           </div>
           <div className="min-w-0">
-            <p className="truncate text-sm font-bold leading-tight tracking-wide">Benjamin Franklin</p>
+            <p className="truncate text-sm font-bold leading-tight tracking-wide">{t("brand.name")}</p>
             <p className="text-xs font-medium uppercase tracking-wider text-white/60">
               {role === "director"
-                ? "Dirección académica"
+                ? t("brand.directorRole")
                 : role === "student"
-                  ? "Portal estudiante"
-                  : "Portal docente"}
+                  ? t("brand.studentRole")
+                  : t("brand.teacherRole")}
             </p>
           </div>
         </div>
@@ -60,9 +61,9 @@ function SidebarContent({
 
       <nav className="min-h-0 flex-1 space-y-5 overflow-y-auto px-3 py-4">
         {sections.map((section) => (
-          <div key={section.title}>
+          <div key={section.sectionKey}>
             <p className="mb-2 px-3 text-[10px] font-bold uppercase tracking-[0.14em] text-white/40">
-              {section.title}
+              {t(section.sectionKey)}
             </p>
             <div className="space-y-1">
               {section.items.map((item) => {
@@ -82,7 +83,7 @@ function SidebarContent({
                             : "text-white/70 hover:bg-white/8 hover:text-white"
                       }`}
                     >
-                      {(active && !childActive) && (
+                      {active && !childActive && (
                         <span
                           className={`absolute left-0 top-1/2 h-8 w-1 -translate-y-1/2 rounded-r-full ${accent.bar} ${accent.glow}`}
                         />
@@ -95,10 +96,10 @@ function SidebarContent({
                         <NavIcon name={item.icon} className="h-4 w-4" />
                       </span>
                       <span className="min-w-0 pt-0.5">
-                        <span className="block text-sm font-semibold leading-tight">{item.label}</span>
-                        {item.description && (
+                        <span className="block text-sm font-semibold leading-tight">{t(item.labelKey)}</span>
+                        {item.descriptionKey && (
                           <span className="mt-0.5 block text-[11px] leading-snug text-white/45 group-hover:text-white/55">
-                            {item.description}
+                            {t(item.descriptionKey)}
                           </span>
                         )}
                       </span>
@@ -118,7 +119,7 @@ function SidebarContent({
                                   : "text-white/50 hover:bg-white/6 hover:text-white/80"
                               }`}
                             >
-                              {child.label}
+                              {t(child.labelKey)}
                             </Link>
                           );
                         })}
@@ -141,7 +142,7 @@ function SidebarContent({
               type="submit"
               className="w-full rounded-xl border border-white/15 bg-white/5 px-3 py-2.5 text-sm font-semibold text-white/90 transition hover:border-white/25 hover:bg-white/10"
             >
-              Cerrar sesión
+              {t("shell.signOut")}
             </button>
           </form>
         )}
@@ -162,10 +163,17 @@ export function AppShell({
   children: React.ReactNode;
 }) {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const { t } = useLanguage();
+  const firstName = userName.split(/\s+/)[0] ?? userName;
 
   const sidebarInner = (
     <aside className="sidebar-panel flex h-full min-h-0 flex-col text-white">
-      <SidebarContent role={role} userName={userName} navItems={navItems} onNavigate={() => setMobileOpen(false)} />
+      <SidebarContent
+        role={role}
+        userName={userName}
+        navItems={navItems}
+        onNavigate={() => setMobileOpen(false)}
+      />
     </aside>
   );
 
@@ -182,7 +190,7 @@ export function AppShell({
               type="button"
               className="absolute inset-0 animate-overlay-in bg-slate-900/60 backdrop-blur-sm"
               onClick={() => setMobileOpen(false)}
-              aria-label="Cerrar menú"
+              aria-label={t("shell.closeMenu")}
             />
             <div className="absolute left-0 top-0 flex h-full w-[min(100%,var(--sidebar-width))] flex-col animate-macos-modal-in shadow-2xl">
               {sidebarInner}
@@ -197,7 +205,7 @@ export function AppShell({
                 type="button"
                 onClick={() => setMobileOpen(true)}
                 className="rounded-xl border border-[var(--border)] bg-white p-2.5 text-[var(--primary)] shadow-sm"
-                aria-label="Abrir menú"
+                aria-label={t("shell.openMenu")}
               >
                 <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                   <path strokeLinecap="round" strokeLinejoin="round" d="M4 6h16M4 12h16M4 18h16" />
@@ -205,10 +213,14 @@ export function AppShell({
               </button>
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-bold text-[var(--primary-dark)]">
-                  ¡Hola, {userName.split(/\s+/)[0]}!
+                  {t("shell.hello", { name: firstName })}
                 </p>
                 <p className="text-[11px] text-slate-500">
-                  {role === "director" ? "Dirección" : role === "student" ? "Estudiante" : "Profesor"}
+                  {role === "director"
+                    ? t("role.director")
+                    : role === "student"
+                      ? t("role.student")
+                      : t("role.teacher")}
                 </p>
               </div>
             </div>
@@ -219,7 +231,7 @@ export function AppShell({
           </main>
 
           <footer className="hidden border-t border-[var(--border)] bg-white/50 px-8 py-4 backdrop-blur-sm lg:block">
-            <p className="tagline text-center text-sm">{TAGLINE}</p>
+            <p className="tagline text-center text-sm">{t("brand.tagline")}</p>
           </footer>
 
           <DeveloperWatermark />

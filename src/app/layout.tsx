@@ -1,5 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Geist, Dancing_Script } from "next/font/google";
+import { I18nRoot } from "@/components/i18n/I18nRoot";
+import { getServerLocale } from "@/lib/i18n/locale";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -20,8 +22,8 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
-  title: "BenfraEnglish — Centro Educativo Benjamin Franklin",
-  description: "Dashboard académico de inglés para profesores y dirección",
+  title: "BenfraEnglish — Benjamin Franklin Educational Center",
+  description: "English academic dashboard for teachers and academic direction",
   manifest: "/manifest.json",
   applicationName: "BenfraEnglish",
   appleWebApp: {
@@ -30,15 +32,16 @@ export const metadata: Metadata = {
   },
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const locale = await getServerLocale();
   return (
-    <html lang="es">
+    <html lang={locale === "es" ? "es" : "en"}>
       <body className={`${geistSans.variable} ${dancingScript.variable} antialiased`}>
-        {children}
+        <I18nRoot>{children}</I18nRoot>
       </body>
     </html>
   );

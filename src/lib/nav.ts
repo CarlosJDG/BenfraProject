@@ -1,3 +1,5 @@
+import type { MessageKey } from "@/lib/i18n/dictionaries";
+
 export type NavIconName =
   | "home"
   | "groups"
@@ -13,11 +15,11 @@ export type NavAccent = "primary" | "accent" | "gold" | "navy";
 
 export type NavItem = {
   href: string;
-  label: string;
+  labelKey: MessageKey;
   icon: NavIconName;
-  description?: string;
+  descriptionKey?: MessageKey;
   matchPrefix?: string;
-  section?: string;
+  sectionKey?: MessageKey;
   accent?: NavAccent;
   children?: NavItem[];
 };
@@ -25,50 +27,50 @@ export type NavItem = {
 export const directorNav: NavItem[] = [
   {
     href: "/director",
-    label: "Consolidado",
+    labelKey: "nav.consolidated",
     icon: "chart",
-    section: "Vista general",
+    sectionKey: "nav.overview",
     accent: "primary",
   },
   {
     href: "/director/grupos/nuevo",
-    label: "Nuevo grupo",
+    labelKey: "nav.newGroup",
     icon: "groups",
-    section: "Gestión",
+    sectionKey: "nav.management",
     accent: "accent",
     matchPrefix: "/director/grupos",
   },
   {
     href: "/director/profesores",
-    label: "Profesores",
+    labelKey: "nav.teachers",
     icon: "teachers",
-    section: "Gestión",
+    sectionKey: "nav.management",
     accent: "navy",
     matchPrefix: "/director/profesores",
   },
   {
     href: "/director/historico-estudiantes",
-    label: "Histórico de estudiantes",
+    labelKey: "nav.studentHistory",
     icon: "users",
-    section: "Gestión",
+    sectionKey: "nav.management",
     accent: "primary",
     matchPrefix: "/director/historico-estudiantes",
   },
   {
     href: "/director/record",
-    label: "Récord académico",
+    labelKey: "nav.academicRecord",
     icon: "record",
-    section: "Gestión",
+    sectionKey: "nav.management",
     accent: "gold",
     matchPrefix: "/director/record",
   },
   {
     href: "/director/whatsapp",
-    label: "WhatsApp",
+    labelKey: "nav.whatsapp",
     icon: "profile",
-    section: "Comunicación",
+    sectionKey: "nav.communication",
     accent: "gold",
-    description: "Avisos cuando un profesor envía un informe",
+    descriptionKey: "nav.whatsappDesc",
   },
 ];
 
@@ -76,54 +78,52 @@ export function estudianteNavForPortal(enrolledAvanzado: boolean): NavItem[] {
   const items: NavItem[] = [
     {
       href: "/estudiante",
-      label: "Consolidado",
+      labelKey: "nav.consolidated",
       icon: "chart",
-      section: "Vista general",
+      sectionKey: "nav.overview",
       accent: "primary",
     },
     {
       href: "/estudiante/reporte-actual",
-      label: "Informe actual",
+      labelKey: "nav.currentReport",
       icon: "reports",
-      section: "Académico",
+      sectionKey: "nav.academic",
       accent: "accent",
     },
     {
       href: "/estudiante/informes",
-      label: "Historial",
+      labelKey: "nav.history",
       icon: "chart",
-      section: "Académico",
+      sectionKey: "nav.academic",
       accent: "navy",
       matchPrefix: "/estudiante/informes",
     },
     {
       href: "/estudiante/constancia",
-      label: "Constancia",
+      labelKey: "nav.certificate",
       icon: "certificate",
-      section: "Documentos",
+      sectionKey: "nav.documents",
       accent: "gold",
     },
     {
       href: "/estudiante/record/intermedio-avanzado",
-      label: "Récord académico",
+      labelKey: "nav.academicRecord",
       icon: "record",
-      section: "Documentos",
+      sectionKey: "nav.documents",
       accent: "navy",
       matchPrefix: "/estudiante/record",
-      description: enrolledAvanzado
-        ? "Intermedio–Avanzado y Avanzado"
-        : "Certificación de niveles",
+      descriptionKey: enrolledAvanzado ? "nav.recordBothTracks" : "nav.recordCertLevels",
       children: enrolledAvanzado
         ? [
             {
               href: "/estudiante/record/intermedio-avanzado",
-              label: "Intermedio–Avanzado",
+              labelKey: "nav.intermediateAdvanced",
               icon: "record",
               accent: "navy",
             },
             {
               href: "/estudiante/record/avanzado",
-              label: "Avanzado C1",
+              labelKey: "nav.advancedC1",
               icon: "record",
               accent: "gold",
             },
@@ -132,9 +132,9 @@ export function estudianteNavForPortal(enrolledAvanzado: boolean): NavItem[] {
     },
     {
       href: "/estudiante/datos",
-      label: "Mis datos",
+      labelKey: "nav.myData",
       icon: "profile",
-      section: "Cuenta",
+      sectionKey: "nav.account",
       accent: "primary",
     },
   ];
@@ -147,47 +147,47 @@ export const estudianteNav: NavItem[] = estudianteNavForPortal(false);
 export const profesorNav: NavItem[] = [
   {
     href: "/profesor",
-    label: "Consolidado",
+    labelKey: "nav.consolidated",
     icon: "chart",
-    section: "Vista general",
+    sectionKey: "nav.overview",
     accent: "primary",
   },
   {
     href: "/profesor/grupos",
-    label: "Mis grupos",
+    labelKey: "nav.myGroups",
     icon: "groups",
-    section: "Clases",
+    sectionKey: "nav.classes",
     accent: "accent",
     matchPrefix: "/profesor/grupos",
   },
   {
     href: "/profesor/informe/nuevo",
-    label: "Crear informe",
+    labelKey: "nav.createReport",
     icon: "reports",
-    section: "Clases",
+    sectionKey: "nav.classes",
     accent: "accent",
   },
   {
     href: "/profesor/informes",
-    label: "Informes",
+    labelKey: "nav.reports",
     icon: "reports",
-    section: "Clases",
+    sectionKey: "nav.classes",
     accent: "navy",
     matchPrefix: "/profesor/informes",
   },
   {
     href: "/profesor/alumnos",
-    label: "Alumnos",
+    labelKey: "nav.students",
     icon: "users",
-    section: "Clases",
+    sectionKey: "nav.classes",
     accent: "gold",
     matchPrefix: "/profesor/alumnos",
   },
   {
     href: "/profesor/conversacional",
-    label: "Conversacional",
+    labelKey: "nav.conversational",
     icon: "certificate",
-    section: "Evaluación",
+    sectionKey: "nav.evaluation",
     accent: "gold",
     matchPrefix: "/profesor/conversacional",
   },
@@ -207,12 +207,12 @@ export function isNavActive(pathname: string, item: NavItem): boolean {
 }
 
 export function groupNavBySection(items: NavItem[]) {
-  const sections: { title: string; items: NavItem[] }[] = [];
+  const sections: { sectionKey: MessageKey; items: NavItem[] }[] = [];
   for (const item of items) {
-    const title = item.section ?? "Menú";
-    let group = sections.find((s) => s.title === title);
+    const sectionKey = item.sectionKey ?? "nav.menu";
+    let group = sections.find((s) => s.sectionKey === sectionKey);
     if (!group) {
-      group = { title, items: [] };
+      group = { sectionKey, items: [] };
       sections.push(group);
     }
     group.items.push(item);

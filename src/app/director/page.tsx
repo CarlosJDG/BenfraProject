@@ -36,7 +36,7 @@ export default async function DirectorPage() {
         .select("id, level_number, schedule_time, program_group, is_active, teacher_id, created_at")
         .order("created_at", { ascending: false }),
       supabase.from("report_entries").select("result_status"),
-      loadRankingForPortal({ includeHistory: true }),
+      loadRankingForPortal({ includeHistory: true, institutionWide: true }),
     ]);
 
   const teacherMap = Object.fromEntries((teachers ?? []).map((t) => [t.id, t.full_name]));

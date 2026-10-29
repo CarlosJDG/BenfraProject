@@ -4,6 +4,8 @@ import { normalizeDocumentId } from "@/lib/identity";
 
 export const RANKING_MIN_AVERAGE = 90;
 export const RANKING_TOP_N = 10;
+/** Bloques de paginación para Medal of Honor institucional (director). */
+export const INSTITUTION_PAGE_SIZE = 30;
 /** Zona horaria de publicación (medianoche día 1). */
 export const RANKING_TIMEZONE = "America/Caracas";
 
@@ -28,26 +30,26 @@ export type StudentAverageRow = {
   averagePercent: number;
 };
 
-const MONTH_LABELS_ES = [
-  "Enero",
-  "Febrero",
-  "Marzo",
-  "Abril",
-  "Mayo",
-  "Junio",
-  "Julio",
-  "Agosto",
-  "Septiembre",
-  "Octubre",
-  "Noviembre",
-  "Diciembre",
+const MONTH_LABELS_EN = [
+  "January",
+  "February",
+  "March",
+  "April",
+  "May",
+  "June",
+  "July",
+  "August",
+  "September",
+  "October",
+  "November",
+  "December",
 ] as const;
 
-/** Etiqueta UI: "Septiembre 2026" */
+/** Etiqueta UI oficial (inglés): "September 2026" */
 export function formatRankingPeriodLabel(yearMonth: string): string {
   const [y, m] = yearMonth.split("-").map(Number);
   if (!y || !m || m < 1 || m > 12) return yearMonth;
-  return `${MONTH_LABELS_ES[m - 1]} ${y}`;
+  return `${MONTH_LABELS_EN[m - 1]} ${y}`;
 }
 
 function padMonth(n: number) {
@@ -408,14 +410,19 @@ export function computeAveragesAsOfMonth(
   return rowsFromBuckets(byCi);
 }
 
+function sortAverages(averages: StudentAverageRow[]): StudentAverageRow[] {
+  return averages.slice().sort((a, b) => {
+    if (b.averagePercent !== a.averagePercent) return b.averagePercent - a.averagePercent;
+    if (b.levelNumber !== a.levelNumber) return b.levelNumber - a.levelNumber;
+    return a.fullName.localeCompare(b.fullName, "es");
+  });
+}
+
+/** Top N con promedio ≥ 90% (Medal of Honor para estudiante/profesor + Records). */
 export function buildTop5FromAverages(averages: StudentAverageRow[]): RankingEntry[] {
-  return averages
-    .filter((a) => a.averagePercent >= RANKING_MIN_AVERAGE && a.averagePercent <= 100)
-    .sort((a, b) => {
-      if (b.averagePercent !== a.averagePercent) return b.averagePercent - a.averagePercent;
-      if (b.levelNumber !== a.levelNumber) return b.levelNumber - a.levelNumber;
-      return a.fullName.localeCompare(b.fullName, "es");
-    })
+  return sortAverages(
+    averages.filter((a) => a.averagePercent >= RANKING_MIN_AVERAGE && a.averagePercent <= 100)
+  )
     .slice(0, RANKING_TOP_N)
     .map((a, i) => ({
       rank: i + 1,
@@ -424,6 +431,34 @@ export function buildTop5FromAverages(averages: StudentAverageRow[]): RankingEnt
       levelNumber: a.levelNumber,
       averagePercent: a.averagePercent,
     }));
+}
+
+/** Toda la institución, sin filtro 90% ni tope Top 10 (vista director). */
+export function buildInstitutionRankingFromAverages(
+  averages: StudentAverageRow[]
+): RankingEntry[] {
+  return sortAverages(
+    averages.filter((a) => a.averagePercent >= 0 && a.averagePercent <= 100)
+  ).map((a, i) => ({
+    rank: i + 1,
+    ciNormalized: a.ciNormalized,
+    fullName: a.fullName,
+    levelNumber: a.levelNumber,
+    averagePercent: a.averagePercent,
+  }));
+}
+
+export async function getInstitutionMedalOfHonor(
+  admin: SupabaseClient,
+  now = new Date()
+): Promise<RankingPeriodView> {
+  const yearMonth = getPublishedYearMonth(now);
+  const averages = await computeStudentAverages(admin);
+  return {
+    yearMonth,
+    label: formatRankingPeriodLabel(yearMonth),
+    entries: buildInstitutionRankingFromAverages(averages),
+  };
 }
 
 async function savePeriod(

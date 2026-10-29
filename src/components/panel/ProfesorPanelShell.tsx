@@ -6,6 +6,7 @@ import {
   ProfesorInformesTable,
 } from "@/components/panel/profesor/ProfesorPanelSections";
 import { StudentRankingPanel } from "@/components/ranking/StudentRankingPanel";
+import { useLanguage } from "@/components/i18n/LanguageProvider";
 import type { RankingPeriodView } from "@/lib/student-ranking";
 
 type Course = {
@@ -64,18 +65,20 @@ export function ProfesorPanelShell({
   totalStudents: number;
   ranking: RankingPeriodView;
 }) {
+  const { t } = useLanguage();
+
   return (
     <div className="space-y-5">
       <header>
-        <h1 className="text-xl font-bold text-[var(--primary-dark)]">Consolidado</h1>
-        <p className="mt-1 text-sm text-slate-600">Hola, {firstName}</p>
+        <h1 className="text-xl font-bold text-[var(--primary-dark)]">{t("teacher.consolidated")}</h1>
+        <p className="mt-1 text-sm text-slate-600">{t("director.hello", { name: firstName })}</p>
       </header>
 
       <QuickStatRow>
-        <QuickStat label="Mis grupos" value={courses.length} tone="primary" />
-        <QuickStat label="Mis alumnos" value={totalStudents} tone="gold" />
-        <QuickStat label="Enviados" value={enviados} tone="success" />
-        <QuickStat label="Borradores" value={borradores} tone="warning" />
+        <QuickStat label={t("nav.myGroups")} value={courses.length} tone="primary" />
+        <QuickStat label={t("nav.students")} value={totalStudents} tone="gold" />
+        <QuickStat label={t("director.submitted")} value={enviados} tone="success" />
+        <QuickStat label={t("director.drafts")} value={borradores} tone="warning" />
       </QuickStatRow>
 
       <StudentRankingPanel ranking={ranking} showHistory={false} />

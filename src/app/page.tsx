@@ -1,32 +1,16 @@
 import Image from "next/image";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { LanguageToggle } from "@/components/i18n/LanguageToggle";
 import { createClient } from "@/lib/supabase/server";
 import { getStudentSession } from "@/lib/student-session";
-import { TAGLINE } from "@/lib/program-groups";
-
-const PORTALS = [
-  {
-    href: "/login/director",
-    title: "Director",
-    subtitle: "Dirección académica",
-    accent: "from-[var(--primary-dark)] to-[var(--primary)]",
-  },
-  {
-    href: "/login/profesor",
-    title: "Profesor",
-    subtitle: "Portal docente",
-    accent: "from-[var(--gold)] to-[#e8c56a]",
-  },
-  {
-    href: "/estudiante/login",
-    title: "Estudiante",
-    subtitle: "Alumnos y representantes",
-    accent: "from-[var(--accent)] to-[#e0304a]",
-  },
-] as const;
+import { translate } from "@/lib/i18n/dictionaries";
+import { getServerLocale } from "@/lib/i18n/locale";
 
 export default async function HomePage() {
+  const locale = await getServerLocale();
+  const t = (key: Parameters<typeof translate>[1]) => translate(locale, key);
+
   const supabase = await createClient();
   const {
     data: { user },
@@ -46,8 +30,32 @@ export default async function HomePage() {
   const studentSession = await getStudentSession();
   if (studentSession) redirect("/estudiante");
 
+  const portals = [
+    {
+      href: "/login/director",
+      title: t("home.directorTitle"),
+      subtitle: t("home.directorSubtitle"),
+      accent: "from-[var(--primary-dark)] to-[var(--primary)]",
+    },
+    {
+      href: "/login/profesor",
+      title: t("home.teacherTitle"),
+      subtitle: t("home.teacherSubtitle"),
+      accent: "from-[var(--gold)] to-[#e8c56a]",
+    },
+    {
+      href: "/estudiante/login",
+      title: t("home.studentTitle"),
+      subtitle: t("home.studentSubtitle"),
+      accent: "from-[var(--accent)] to-[#e0304a]",
+    },
+  ] as const;
+
   return (
-    <main className="min-h-screen bg-gradient-to-b from-slate-50 to-slate-100">
+    <main className="relative min-h-screen bg-gradient-to-b from-slate-50 to-slate-100">
+      <div className="absolute right-4 top-4 z-10 sm:right-6 sm:top-6">
+        <LanguageToggle variant="onLight" />
+      </div>
       <div className="mx-auto flex min-h-screen max-w-4xl flex-col items-center justify-center px-4 py-10 text-center">
         <Image
           src="/logo.jpeg"
@@ -57,14 +65,12 @@ export default async function HomePage() {
           className="mb-6 rounded-full shadow-md"
           priority
         />
-        <h1 className="text-2xl font-bold text-[var(--primary)]">
-          Centro Educativo Benjamin Franklin
-        </h1>
-        <p className="tagline mt-3 max-w-sm text-xl">{TAGLINE}</p>
-        <p className="mt-6 text-sm text-slate-500">Elige tu portal</p>
+        <h1 className="text-2xl font-bold text-[var(--primary)]">{t("brand.center")}</h1>
+        <p className="tagline mt-3 max-w-sm text-xl">{t("brand.tagline")}</p>
+        <p className="mt-6 text-sm text-slate-500">{t("home.choosePortal")}</p>
 
         <div className="mt-8 grid w-full gap-4 sm:grid-cols-3">
-          {PORTALS.map((portal) => (
+          {portals.map((portal) => (
             <Link
               key={portal.href}
               href={portal.href}
@@ -79,7 +85,7 @@ export default async function HomePage() {
                 {portal.title}
               </h2>
               <span className="mt-4 inline-flex text-sm font-semibold text-[var(--primary)]">
-                Entrar →
+                {t("home.enter")}
               </span>
             </Link>
           ))}

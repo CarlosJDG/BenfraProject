@@ -1,7 +1,7 @@
 "use client";
 
 import { GreetingDateTime } from "@/components/GreetingDateTime";
-import { TAGLINE, TEAM_GREETING_LINES } from "@/lib/program-groups";
+import { useLanguage } from "@/components/i18n/LanguageProvider";
 
 export function SidebarGreeting({
   firstName,
@@ -10,12 +10,15 @@ export function SidebarGreeting({
   firstName: string;
   role: "director" | "teacher" | "student";
 }) {
+  const { t } = useLanguage();
   const lines =
-    role === "student" ? [TAGLINE] : [...TEAM_GREETING_LINES];
+    role === "student"
+      ? [t("brand.tagline")]
+      : [t("shell.thankYou"), t("shell.dedication")];
 
   return (
     <div className="sidebar-greeting-block">
-      <p className="sidebar-greeting-title">¡Hola, {firstName}!</p>
+      <p className="sidebar-greeting-title">{t("shell.hello", { name: firstName })}</p>
       <div className="mt-2 space-y-1">
         {lines.map((line) => (
           <p

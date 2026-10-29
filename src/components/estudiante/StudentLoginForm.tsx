@@ -5,10 +5,13 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { BrandMotionLogo } from "@/components/BrandMotionLogo";
 import { storeStudentSessionToken } from "@/components/InAppBrowserHint";
+import { LanguageToggle } from "@/components/i18n/LanguageToggle";
+import { useLanguage } from "@/components/i18n/LanguageProvider";
 import { formatDocumentHint } from "@/lib/identity";
 
 export function StudentLoginForm() {
   const router = useRouter();
+  const { t } = useLanguage();
   const [ci, setCi] = useState("");
   const [pin, setPin] = useState("");
   const [newPin, setNewPin] = useState("");
@@ -27,12 +30,12 @@ export function StudentLoginForm() {
 
     if (needsPin) {
       if (newPin.length < 4) {
-        setError("El PIN debe tener al menos 4 dígitos.");
+        setError(t("login.pinTooShort"));
         setLoading(false);
         return;
       }
       if (newPin !== confirmPin) {
-        setError("Los PIN no coinciden.");
+        setError(t("login.pinMismatch"));
         setLoading(false);
         return;
       }
@@ -57,7 +60,7 @@ export function StudentLoginForm() {
     }
 
     if (!res.ok) {
-      setError(data.error ?? "No se pudo iniciar sesión.");
+      setError(data.error ?? t("login.loginFailed"));
       setLoading(false);
       return;
     }
@@ -76,16 +79,20 @@ export function StudentLoginForm() {
       <div className="pointer-events-none absolute -left-24 top-20 h-64 w-64 rounded-full bg-white/5 blur-3xl" />
       <div className="pointer-events-none absolute -right-16 bottom-10 h-72 w-72 rounded-full bg-[var(--accent)]/20 blur-3xl" />
 
+      <div className="absolute right-4 top-4 z-20 sm:right-6 sm:top-6">
+        <LanguageToggle variant="onDark" />
+      </div>
+
       <div className="relative w-full max-w-md animate-page-in rounded-3xl border border-white/20 bg-white/95 p-8 shadow-[var(--shadow-modal)] backdrop-blur-sm">
         <div className="mb-6 flex flex-col items-center text-center">
           <BrandMotionLogo size={176} className="mb-5" />
-          <h1 className="text-xl font-bold text-[var(--primary-dark)]">Portal del estudiante</h1>
+          <h1 className="text-xl font-bold text-[var(--primary-dark)]">{t("login.studentTitle")}</h1>
           {needsPin && fullName ? (
             <p className="mt-3 text-sm text-slate-600">
-              Bienvenido/a, <strong>{fullName}</strong>. Configura tu PIN personal.
+              {t("login.setPinWelcome", { name: fullName })}
             </p>
           ) : (
-            <p className="mt-3 text-sm text-slate-500">Ingresa con tu documento y PIN</p>
+            <p className="mt-3 text-sm text-slate-500">{t("login.studentEnterHint")}</p>
           )}
         </div>
 
@@ -94,7 +101,7 @@ export function StudentLoginForm() {
             <>
               <div>
                 <label className="mb-1.5 block text-sm font-medium text-slate-700">
-                  Documento de identidad
+                  {t("login.studentDocLabel")}
                 </label>
                 <input
                   type="text"
@@ -102,14 +109,16 @@ export function StudentLoginForm() {
                   value={ci}
                   onChange={(e) => setCi(e.target.value.toUpperCase())}
                   className="input-field"
-                  placeholder="Cédula, pasaporte o ID"
+                  placeholder={t("login.studentDocPlaceholder")}
                   autoComplete="username"
                   title={formatDocumentHint()}
                 />
                 <p className="mt-1 text-xs text-slate-500">{formatDocumentHint()}</p>
               </div>
               <div>
-                <label className="mb-1.5 block text-sm font-medium text-slate-700">PIN</label>
+                <label className="mb-1.5 block text-sm font-medium text-slate-700">
+                  {t("login.pin")}
+                </label>
                 <input
                   type="password"
                   inputMode="numeric"
@@ -117,14 +126,14 @@ export function StudentLoginForm() {
                   value={pin}
                   onChange={(e) => setPin(e.target.value)}
                   className="input-field"
-                  placeholder="Tu PIN personal"
+                  placeholder={t("login.pinPlaceholder")}
                 />
                 <div className="mt-1.5 text-right">
                   <Link
                     href="/estudiante/login/recuperar"
                     className="text-sm text-[var(--primary)] hover:underline"
                   >
-                    ¿Olvidaste tu PIN?
+                    {t("login.forgotPin")}
                   </Link>
                 </div>
               </div>
@@ -132,7 +141,9 @@ export function StudentLoginForm() {
           ) : (
             <>
               <div>
-                <label className="mb-1.5 block text-sm font-medium text-slate-700">Nuevo PIN</label>
+                <label className="mb-1.5 block text-sm font-medium text-slate-700">
+                  {t("login.newPin")}
+                </label>
                 <input
                   type="password"
                   inputMode="numeric"
@@ -141,12 +152,12 @@ export function StudentLoginForm() {
                   value={newPin}
                   onChange={(e) => setNewPin(e.target.value)}
                   className="input-field"
-                  placeholder="Mínimo 4 dígitos"
+                  placeholder="4+"
                 />
               </div>
               <div>
                 <label className="mb-1.5 block text-sm font-medium text-slate-700">
-                  Confirmar PIN
+                  {t("login.confirmPin")}
                 </label>
                 <input
                   type="password"
@@ -171,7 +182,7 @@ export function StudentLoginForm() {
             disabled={loading}
             className="w-full rounded-xl bg-[var(--primary)] py-3 font-semibold text-white shadow-md transition hover:bg-[var(--primary-light)] disabled:opacity-50"
           >
-            {loading ? "Entrando…" : needsPin ? "Guardar PIN y entrar" : "Entrar al portal"}
+            {loading ? t("login.signingIn") : t("login.signIn")}
           </button>
         </form>
 
@@ -179,7 +190,7 @@ export function StudentLoginForm() {
           href="/"
           className="mt-6 block text-center text-sm font-medium text-slate-500 hover:text-[var(--primary)]"
         >
-          ← Volver al inicio
+          {t("login.backHome")}
         </Link>
       </div>
     </main>

@@ -6,6 +6,7 @@ import { QuickStat, QuickStatRow } from "@/components/ActionCenter";
 import { StudentPortalHero } from "@/components/estudiante/StudentPortalHero";
 import { PanelSection } from "@/components/ProfilePanel";
 import { StudentRankingPanel } from "@/components/ranking/StudentRankingPanel";
+import { useLanguage } from "@/components/i18n/LanguageProvider";
 import type { RankingPeriodView } from "@/lib/student-ranking";
 import type { StudentReportItem } from "@/lib/student-portal";
 
@@ -29,6 +30,7 @@ export function EstudiantePanelShell({
   latest: LatestReport;
   ranking: RankingPeriodView;
 }) {
+  const { t } = useLanguage();
   const displayDocument = documentId.toUpperCase();
 
   return (
@@ -37,27 +39,27 @@ export function EstudiantePanelShell({
 
       {blocked ? (
         <ModalInfoBox tone="warning">
-          Tu acceso al portal está suspendido. Contacta a dirección académica.
+          Your portal access is suspended. Contact academic direction.
         </ModalInfoBox>
       ) : null}
 
       <QuickStatRow>
-        <QuickStat label="Documento" value={displayDocument} tone="gold" />
+        <QuickStat label={t("student.document")} value={displayDocument} tone="gold" />
         <QuickStat
-          label="Portal"
-          value={blocked ? "Bloqueado" : "Activo"}
+          label={t("student.portal")}
+          value={blocked ? t("student.portalBlocked") : t("student.portalActive")}
           tone={blocked ? "accent" : "success"}
         />
       </QuickStatRow>
 
-      <PanelSection id="resumen" title="Resumen académico" accent="primary">
+      <PanelSection id="resumen" title={t("student.academicSummary")} accent="primary">
         {blocked ? (
-          <p className="text-sm text-slate-600">Acceso suspendido.</p>
+          <p className="text-sm text-slate-600">Access suspended.</p>
         ) : latest ? (
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <p className="font-semibold text-[var(--primary-dark)]">
-                {latest.report.groupLabel} · Nivel{" "}
+                {latest.report.groupLabel} · {t("moh.level")}{" "}
                 {String(latest.report.levelNumber).padStart(2, "0")}
               </p>
               <p className="mt-1 text-sm text-slate-600">
@@ -65,7 +67,7 @@ export function EstudiantePanelShell({
               </p>
               {latest.report.resultLabelText ? (
                 <p className="mt-2 text-sm font-medium text-slate-700">
-                  Resultado: {latest.report.resultLabelText}
+                  Result: {latest.report.resultLabelText}
                   {latest.report.levelScorePercent != null
                     ? ` · ${latest.report.levelScorePercent}%`
                     : ""}
@@ -73,13 +75,13 @@ export function EstudiantePanelShell({
               ) : null}
             </div>
             <Link href="/estudiante/reporte-actual" className="benfra-btn benfra-btn--accent !text-sm">
-              Ver informe
+              {t("student.viewReport")}
             </Link>
           </div>
         ) : (
           <p className="text-sm text-slate-600">
-            Aún no tienes un informe publicado. Te avisaremos por WhatsApp cuando esté listo. Mientras
-            tanto, usa el menú lateral para constancia, récord o tus datos.
+            You do not have a published report yet. We will notify you on WhatsApp when it is ready.
+            Meanwhile, use the side menu for certificate, academic record, or your data.
           </p>
         )}
       </PanelSection>
