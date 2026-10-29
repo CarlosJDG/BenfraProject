@@ -1,5 +1,8 @@
+"use client";
+
 import Image from "next/image";
-import { programGroupLabel, TAGLINE } from "@/lib/program-groups";
+import { useLanguage } from "@/components/i18n/LanguageProvider";
+import { programGroupLabel } from "@/lib/program-groups";
 
 function formatTodayLong(): string {
   return new Date().toLocaleDateString("es-VE", {
@@ -9,7 +12,6 @@ function formatTodayLong(): string {
   });
 }
 
-/** Vista previa de la constancia antes de descargar el PDF */
 export function ConstanciaPreview({
   studentName,
   documentId,
@@ -23,6 +25,7 @@ export function ConstanciaPreview({
   levelNumber: number;
   scheduleTime: string;
 }) {
+  const { t } = useLanguage();
   const level = String(levelNumber).padStart(2, "0");
   const groupLabel = programGroupLabel(programGroup);
 
@@ -72,7 +75,7 @@ export function ConstanciaPreview({
           <p className="font-bold text-slate-900">MSC. JULIO C. DELGADO</p>
           <p className="text-xs uppercase tracking-wide text-slate-600">Director</p>
         </div>
-        <p className="tagline pt-2 text-center text-sm text-[var(--accent)]">{TAGLINE}</p>
+        <p className="tagline pt-2 text-center text-sm text-[var(--accent)]">{t("brand.tagline")}</p>
         <p className="text-center text-xs text-slate-500">0414-966.91.75 · benfraenglish@gmail.com</p>
       </div>
     </div>

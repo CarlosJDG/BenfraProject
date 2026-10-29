@@ -18,7 +18,8 @@ import {
   sumOralTest,
 } from "@/lib/scoring";
 import { PDF_LINKS } from "@/lib/pdf-links";
-import { programGroupLabel, TAGLINE, type ProgramGroupId } from "@/lib/program-groups";
+import { programGroupLabel, type ProgramGroupId } from "@/lib/program-groups";
+import { useLanguage } from "@/components/i18n/LanguageProvider";
 import {
   buildDirectorReportSubmittedMessage,
   buildWhatsAppUrl,
@@ -98,6 +99,7 @@ export default function ReportForm({
   const router = useRouter();
   const confirm = useConfirm();
   const supabase = createClient();
+  const { t } = useLanguage();
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [course, setCourse] = useState<CourseInfo | null>(null);
@@ -540,7 +542,7 @@ export default function ReportForm({
           )}
 
         <Card className="mb-4">
-          <p className="tagline text-center text-xl">{TAGLINE}</p>
+          <p className="tagline text-center text-xl">{t("brand.tagline")}</p>
           <h2 className="mt-2 text-center text-lg font-bold text-[var(--primary)]">
             STUDENT&apos;S LEVEL REPORT
           </h2>

@@ -1,12 +1,12 @@
 "use client";
 
 import { StudentPdfDownloadButton } from "@/components/estudiante/StudentPdfDownloadButton";
+import { useLanguage } from "@/components/i18n/LanguageProvider";
 import { certificationDisplayLevel } from "@/lib/advanced-levels";
 import { formatReportStudentName } from "@/lib/person-name";
 import { programGroupLabel } from "@/lib/program-groups";
 import type { StudentReportItem } from "@/lib/student-portal";
 
-/** Vista previa alineada a LEVEL REPORT.pdf oficial — sin scroll horizontal (capturas WhatsApp). */
 export function LevelReportPreview({
   report,
   studentName,
@@ -23,6 +23,8 @@ export function LevelReportPreview({
   finalWrittenGrade?: number | null;
   showDownload?: boolean;
 }) {
+  const { t } = useLanguage();
+
   const program = programGroupLabel(report.programGroup).toUpperCase();
   const displayName = formatReportStudentName(studentName);
   const displayLevel = certificationDisplayLevel(report.levelNumber);
@@ -103,9 +105,7 @@ export function LevelReportPreview({
           El índice porcentual expresado por el desempeño del participante está calculado en base a
           100% siendo esta la ponderación más alta y 70% el mínimo aprobatorio para este nivel.
         </p>
-        <p className="tagline mt-3 text-center text-sm text-[var(--accent)]">
-          Saber inglés te permitirá destacar del resto…
-        </p>
+        <p className="tagline mt-3 text-center text-sm text-[var(--accent)]">{t("brand.tagline")}</p>
       </div>
 
       {showDownload ? (

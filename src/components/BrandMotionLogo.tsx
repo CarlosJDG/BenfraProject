@@ -1,18 +1,17 @@
 "use client";
 
 import Image from "next/image";
-import { TAGLINE } from "@/lib/program-groups";
+import { useLanguage } from "@/components/i18n/LanguageProvider";
 
 type BrandMotionLogoProps = {
   size?: number;
   className?: string;
 };
 
-/**
- * Escudo con giro lateral 3D (2 vueltas) y luego estático.
- * Sin sonido (pedido del cliente).
- */
+/** Escudo con giro lateral 3D (2 vueltas) y luego estático. */
 export function BrandMotionLogo({ size = 176, className = "" }: BrandMotionLogoProps) {
+  const { t } = useLanguage();
+
   return (
     <div className={`flex flex-col items-center text-center ${className}`}>
       <div style={{ width: size, height: size, perspective: `${size * 2.5}px` }}>
@@ -34,7 +33,9 @@ export function BrandMotionLogo({ size = 176, className = "" }: BrandMotionLogoP
       <p className="mt-4 text-xl font-extrabold tracking-[0.04em] text-slate-900 sm:text-2xl">
         BENFRAENGLISH
       </p>
-      <p className="tagline mt-1.5 max-w-[20rem] text-base leading-snug sm:text-lg">{TAGLINE}</p>
+      <p className="tagline mt-1.5 max-w-[20rem] text-base leading-snug sm:text-lg">
+        {t("brand.tagline")}
+      </p>
     </div>
   );
 }

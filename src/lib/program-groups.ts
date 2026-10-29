@@ -8,9 +8,9 @@ export const PROGRAM_GROUPS = [
 
 export type ProgramGroupId = (typeof PROGRAM_GROUPS)[number]["id"];
 
-export const TAGLINE = "Saber inglés te permitirá destacar del resto…";
+/** Tagline oficial (inglés). La UI traduce vía i18n; PDFs usan este valor. */
+export const TAGLINE = "Learning English will help you stand out from the rest…";
 
-/** Mensaje de bienvenida bajo el logo (panel profesor / director) */
 export const TEAM_GREETING_LINES = [
   "Thank you for being part of our team!",
   "Your dedication truly makes a difference.",
