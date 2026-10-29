@@ -22,7 +22,7 @@ export async function POST(request: Request) {
 
     if (!isValidDocumentId(documentId)) {
       return NextResponse.json(
-        { error: "Documento inválido. Usa cédula, pasaporte o ID (mín. 3 caracteres)." },
+        { error: "Invalid document." },
         { status: 400 }
       );
     }

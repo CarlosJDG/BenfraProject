@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { formatPhoneHint } from "@/lib/identity";
 import { Alert, Button, Card } from "@/components/ui";
 
 export function DirectorWhatsAppEditor({
@@ -54,10 +53,8 @@ export function DirectorWhatsAppEditor({
             value={phone}
             onChange={(e) => setPhone(e.target.value)}
             className="input-field text-sm"
-            placeholder="+58 414… · +1 305… · +57 300…"
-            title={formatPhoneHint()}
+            placeholder="WhatsApp"
           />
-          <p className="mt-1 text-xs text-slate-500">{formatPhoneHint()}</p>
         </div>
         <Button type="submit" disabled={loading}>
           {loading ? "Guardando…" : "Guardar"}

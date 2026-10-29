@@ -4,7 +4,6 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { BrandMotionLogo } from "@/components/BrandMotionLogo";
-import { formatDocumentHint } from "@/lib/identity";
 
 export function StudentRecoverPinForm() {
   const router = useRouter();
@@ -71,9 +70,8 @@ export function StudentRecoverPinForm() {
                 value={ci}
                 onChange={(e) => setCi(e.target.value.toUpperCase())}
                 className="input-field"
-                placeholder="Cédula, pasaporte o ID"
+                placeholder="Documento"
               />
-              <p className="mt-1 text-xs text-slate-500">{formatDocumentHint()}</p>
             </div>
             <div>
               <label className="mb-1.5 block text-sm font-medium text-slate-700">

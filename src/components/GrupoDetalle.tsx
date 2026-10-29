@@ -12,7 +12,7 @@ import {
   levelsForProgramGroup,
 } from "@/lib/advanced-levels";
 import { friendlyDbError } from "@/lib/db-errors";
-import { formatDocumentHint, formatPhoneHint, isValidDocumentId, normalizeDocumentId } from "@/lib/identity";
+import { isValidDocumentId, normalizeDocumentId } from "@/lib/identity";
 import { composeFullName, parseFullNameParts } from "@/lib/person-name";
 import { BackLink, Button, Card } from "@/components/ui";
 import {
@@ -140,7 +140,7 @@ export default function GrupoDetalle({
     }
 
     if (!isValidDocumentId(ci)) {
-      setError("Documento inválido. Usa cédula, pasaporte o ID (mín. 3 caracteres).");
+      setError("Documento inválido.");
       setLoading(false);
       return;
     }
@@ -638,7 +638,6 @@ export default function GrupoDetalle({
                             onChange={(e) => setEditCi(e.target.value.toUpperCase())}
                             className="input-field text-sm"
                             placeholder="Documento"
-                            title={formatDocumentHint()}
                           />
                           <input
                             type="tel"
@@ -646,7 +645,6 @@ export default function GrupoDetalle({
                             onChange={(e) => setEditPhone(e.target.value)}
                             className="input-field text-sm"
                             placeholder="Teléfono"
-                            title={formatPhoneHint()}
                           />
                           <input
                             required
@@ -791,21 +789,19 @@ export default function GrupoDetalle({
         <form onSubmit={addStudent} className="grid gap-3 sm:grid-cols-2">
           <input
             required
-            placeholder="Documento (cédula, pasaporte…)"
+            placeholder="Documento"
             value={ci}
             onChange={(e) => setCi(e.target.value.toUpperCase())}
             className="input-field text-sm"
             autoComplete="off"
-            title={formatDocumentHint()}
           />
           <input
             type="tel"
-            placeholder="Teléfono + código país"
+            placeholder="Teléfono"
             value={phoneWhatsapp}
             onChange={(e) => setPhoneWhatsapp(e.target.value)}
             className="input-field text-sm"
             autoComplete="tel"
-            title={formatPhoneHint()}
           />
           <input
             required

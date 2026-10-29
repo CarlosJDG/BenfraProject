@@ -118,7 +118,7 @@ export async function POST(request: Request) {
 
   if (!isValidDocumentId(ci)) {
     return NextResponse.json(
-      { error: "Documento inválido. Acepta cédula, pasaporte o ID de cualquier país." },
+      { error: "Invalid document." },
       { status: 400 }
     );
   }
@@ -399,7 +399,7 @@ export async function PATCH(request: Request) {
 
   if (!isValidDocumentId(ci)) {
     return NextResponse.json(
-      { error: "Documento inválido. Acepta cédula, pasaporte o ID de cualquier país." },
+      { error: "Invalid document." },
       { status: 400 }
     );
   }

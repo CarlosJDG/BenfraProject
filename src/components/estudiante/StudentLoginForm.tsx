@@ -7,7 +7,6 @@ import { BrandMotionLogo } from "@/components/BrandMotionLogo";
 import { storeStudentSessionToken } from "@/components/InAppBrowserHint";
 import { LanguageToggle } from "@/components/i18n/LanguageToggle";
 import { useLanguage } from "@/components/i18n/LanguageProvider";
-import { formatDocumentHint } from "@/lib/identity";
 
 export function StudentLoginForm() {
   const router = useRouter();
@@ -111,9 +110,7 @@ export function StudentLoginForm() {
                   className="input-field"
                   placeholder={t("login.studentDocPlaceholder")}
                   autoComplete="username"
-                  title={formatDocumentHint()}
                 />
-                <p className="mt-1 text-xs text-slate-500">{formatDocumentHint()}</p>
               </div>
               <div>
                 <label className="mb-1.5 block text-sm font-medium text-slate-700">

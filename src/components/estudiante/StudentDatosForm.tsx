@@ -3,8 +3,6 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button, Card } from "@/components/ui";
-import { formatPhoneHint } from "@/lib/identity";
-
 export function StudentDatosForm({
   initialPhone,
   initialEmail,
@@ -60,11 +58,9 @@ export function StudentDatosForm({
             value={phoneWhatsapp}
             onChange={(e) => setPhoneWhatsapp(e.target.value)}
             className="input-field"
-            placeholder="+58 414… · +1 305… · +57 300…"
+            placeholder="WhatsApp"
             autoComplete="tel"
-            title={formatPhoneHint()}
           />
-          <p className="mt-1 text-xs text-slate-500">{formatPhoneHint()}</p>
         </div>
         <div>
           <label className="mb-1.5 block text-sm font-medium text-slate-700">

@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { Button, Card } from "@/components/ui";
-import { formatDocumentHint, isValidDocumentId } from "@/lib/identity";
+import { isValidDocumentId } from "@/lib/identity";
 
 type LevelRow = {
   displayLevel: number;
@@ -126,7 +126,6 @@ export function DirectorRecordForm() {
             onChange={(e) => setDocumentId(e.target.value.toUpperCase())}
             placeholder="Documento del estudiante"
             className="input-field text-sm sm:col-span-2"
-            title={formatDocumentHint()}
           />
           <select
             value={track}

@@ -42,10 +42,6 @@ export function TeacherWhatsAppEditor({
   return (
     <Card>
       <h3 className="text-sm font-bold text-[var(--primary-dark)]">WhatsApp de {teacherName}</h3>
-      <p className="mt-1 text-sm text-slate-600">
-        Número con código de país (ej. 584241234567 o 0424-1234567). Se usa para enviar informes y
-        retroalimentación.
-      </p>
       <div className="mt-3 flex flex-wrap items-end gap-2">
         <label className="min-w-[14rem] flex-1 text-sm">
           <span className="font-medium text-slate-700">Número WhatsApp</span>
@@ -53,7 +49,7 @@ export function TeacherWhatsAppEditor({
             type="tel"
             value={phone}
             onChange={(e) => setPhone(e.target.value)}
-            placeholder="584241234567"
+            placeholder="WhatsApp"
             className="input-field mt-1"
           />
         </label>
