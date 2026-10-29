@@ -2,7 +2,7 @@ import type { Locale } from "./types";
 
 const en = {
   "brand.name": "Benjamin Franklin",
-  "brand.center": "Benjamin Franklin Educational Center",
+  "brand.center": "Centro Educativo Benjamin Franklin",
   "brand.tagline": "Learning English will help you stand out from the rest…",
   "brand.directorRole": "Academic direction",
   "brand.teacherRole": "Teacher portal",
@@ -14,7 +14,7 @@ const en = {
   "home.teacherTitle": "Teacher",
   "home.teacherSubtitle": "Teacher portal",
   "home.studentTitle": "Student",
-  "home.studentSubtitle": "Students and guardians",
+  "home.studentSubtitle": "Students and families",
   "home.enter": "Enter →",
 
   "login.staffPortal": "Staff portal",
