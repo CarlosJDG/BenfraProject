@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { useLanguage } from "@/components/i18n/LanguageProvider";
 import { Button } from "@/components/ui";
 
 type ModalProps = {
@@ -25,6 +26,7 @@ export function Modal({
   size = "md",
   accent = "primary",
 }: ModalProps) {
+  const { t } = useLanguage();
   const panelRef = useRef<HTMLDivElement>(null);
   const [mounted, setMounted] = useState(false);
 
@@ -59,7 +61,7 @@ export function Modal({
     <div className="fixed inset-0 z-[200] flex items-center justify-center p-3 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:p-4">
       <button
         type="button"
-        aria-label="Cerrar"
+        aria-label={t("common.close")}
         className="absolute inset-0 animate-overlay-in bg-slate-900/50 backdrop-blur-sm"
         onClick={onClose}
       />
@@ -81,7 +83,7 @@ export function Modal({
             type="button"
             onClick={onClose}
             className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/15 text-white transition hover:bg-white/25"
-            aria-label="Cerrar ventana"
+            aria-label={t("common.closeWindow")}
           >
             ✕
           </button>

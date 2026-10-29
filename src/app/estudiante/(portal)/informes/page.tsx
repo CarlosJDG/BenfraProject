@@ -5,8 +5,10 @@ import { getStudentPortal, getStudentSubmittedReports } from "@/lib/student-port
 import { StudentInformesList } from "@/components/estudiante/StudentInformesList";
 import { ModalInfoBox } from "@/components/ModalActionButton";
 import { PanelSection } from "@/components/ProfilePanel";
+import { getT } from "@/lib/i18n/get-t";
 
 export default async function EstudianteInformesPage() {
+  const t = await getT();
   const session = await getStudentSession();
   if (!session) redirect("/estudiante/login");
 
@@ -18,9 +20,9 @@ export default async function EstudianteInformesPage() {
     return (
       <div className="space-y-5">
         <header>
-          <h1 className="text-xl font-bold text-[var(--primary-dark)]">Historial de informes</h1>
+          <h1 className="text-xl font-bold text-[var(--primary-dark)]">{t("student.reportHistory")}</h1>
         </header>
-        <ModalInfoBox tone="warning">Tu acceso al portal está suspendido.</ModalInfoBox>
+        <ModalInfoBox tone="warning">{t("student.accessSuspended")}</ModalInfoBox>
       </div>
     );
   }
@@ -31,11 +33,11 @@ export default async function EstudianteInformesPage() {
   return (
     <div className="space-y-5">
       <header>
-        <h1 className="text-xl font-bold text-[var(--primary-dark)]">Historial de informes</h1>
-        <p className="mt-1 text-sm text-slate-600">Hola, {firstName}</p>
+        <h1 className="text-xl font-bold text-[var(--primary-dark)]">{t("student.reportHistory")}</h1>
+        <p className="mt-1 text-sm text-slate-600">{t("director.hello", { name: firstName })}</p>
       </header>
 
-      <PanelSection id="informes" title="Informes publicados" accent="navy">
+      <PanelSection id="informes" title={t("student.publishedReports")} accent="navy">
         <StudentInformesList reports={reports} />
       </PanelSection>
     </div>

@@ -38,9 +38,7 @@ export function EstudiantePanelShell({
       <StudentPortalHero firstName={firstName} />
 
       {blocked ? (
-        <ModalInfoBox tone="warning">
-          Your portal access is suspended. Contact academic direction.
-        </ModalInfoBox>
+        <ModalInfoBox tone="warning">{t("student.accessSuspended")}</ModalInfoBox>
       ) : null}
 
       <QuickStatRow>
@@ -54,7 +52,7 @@ export function EstudiantePanelShell({
 
       <PanelSection id="resumen" title={t("student.academicSummary")} accent="primary">
         {blocked ? (
-          <p className="text-sm text-slate-600">Access suspended.</p>
+          <p className="text-sm text-slate-600">{t("teacher.accessSuspended")}</p>
         ) : latest ? (
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
@@ -67,7 +65,7 @@ export function EstudiantePanelShell({
               </p>
               {latest.report.resultLabelText ? (
                 <p className="mt-2 text-sm font-medium text-slate-700">
-                  Result: {latest.report.resultLabelText}
+                  {latest.report.resultLabelText}
                   {latest.report.levelScorePercent != null
                     ? ` · ${latest.report.levelScorePercent}%`
                     : ""}
@@ -79,10 +77,7 @@ export function EstudiantePanelShell({
             </Link>
           </div>
         ) : (
-          <p className="text-sm text-slate-600">
-            You do not have a published report yet. We will notify you on WhatsApp when it is ready.
-            Meanwhile, use the side menu for certificate, academic record, or your data.
-          </p>
+          <p className="text-sm text-slate-600">{t("student.noCurrentReport")}</p>
         )}
       </PanelSection>
 

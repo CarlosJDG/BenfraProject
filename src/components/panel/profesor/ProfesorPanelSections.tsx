@@ -8,6 +8,7 @@ import { Modal } from "@/components/Modal";
 import { ModalActionButton, ModalActionGrid, ModalInfoBox } from "@/components/ModalActionButton";
 import { PanelSection } from "@/components/ProfilePanel";
 import { Button } from "@/components/ui";
+import { useLanguage } from "@/components/i18n/LanguageProvider";
 
 type Course = {
   id: string;
@@ -47,13 +48,9 @@ type Report = {
 };
 
 function StudentsModalBody({ students }: { students: Student[] }) {
+  const { t } = useLanguage();
   if (!students.length) {
-    return (
-      <ModalInfoBox tone="warning">
-        Este grupo no tiene alumnos registrados. El director debe inscribirlos desde{" "}
-        <strong>Gestionar alumnos</strong>.
-      </ModalInfoBox>
-    );
+    return <ModalInfoBox tone="warning">{t("teacher.noStudentsInGroup")}</ModalInfoBox>;
   }
 
   return (
@@ -61,9 +58,9 @@ function StudentsModalBody({ students }: { students: Student[] }) {
       <table className="text-sm">
         <thead className="bg-slate-50 text-left">
           <tr>
-            <th className="px-3 py-2">Nº</th>
-            <th className="px-3 py-2">Documento</th>
-            <th className="px-3 py-2">Nombre</th>
+            <th className="px-3 py-2">{t("table.number")}</th>
+            <th className="px-3 py-2">{t("student.document")}</th>
+            <th className="px-3 py-2">{t("moh.name")}</th>
           </tr>
         </thead>
         <tbody>
@@ -87,6 +84,7 @@ export function ProfesorGruposTable({
   courses: Course[];
   groups: Group[];
 }) {
+  const { t } = useLanguage();
   const [courseModal, setCourseModal] = useState<Course | null>(null);
   const [studentsModal, setStudentsModal] = useState<Group | null>(null);
 
@@ -102,21 +100,19 @@ export function ProfesorGruposTable({
 
   return (
     <>
-      <PanelSection id="grupos" title="Mis grupos" accent="primary">
+      <PanelSection id="grupos" title={t("teacher.myGroups")} accent="primary">
         {!courses.length ? (
-          <ModalInfoBox tone="warning">
-            Sin grupos asignados. El director debe crear tu curso y registrar estudiantes.
-          </ModalInfoBox>
+          <ModalInfoBox tone="warning">{t("teacher.noGroups")}</ModalInfoBox>
         ) : (
           <div className="data-table-wrap">
             <table className="text-sm">
               <thead className="text-left">
                 <tr>
-                  <th className="px-3 py-2">Grupo</th>
-                  <th className="px-3 py-2">Nivel</th>
-                  <th className="px-3 py-2">Horario</th>
-                  <th className="px-3 py-2">Libro</th>
-                  <th className="px-3 py-2">Alumnos</th>
+                  <th className="px-3 py-2">{t("director.group")}</th>
+                  <th className="px-3 py-2">{t("table.level")}</th>
+                  <th className="px-3 py-2">{t("table.schedule")}</th>
+                  <th className="px-3 py-2">{t("table.book")}</th>
+                  <th className="px-3 py-2">{t("director.students")}</th>
                   <th className="px-3 py-2"></th>
                 </tr>
               </thead>
@@ -134,7 +130,7 @@ export function ProfesorGruposTable({
                         onClick={() => setCourseModal(course)}
                         className="benfra-btn benfra-btn--primary !px-3 !py-1.5 !text-xs"
                       >
-                        Acciones
+                        {t("director.actions")}
                       </button>
                     </td>
                   </tr>
@@ -148,13 +144,17 @@ export function ProfesorGruposTable({
       <Modal
         open={!!courseModal}
         onClose={() => setCourseModal(null)}
-        title={courseModal ? `Nivel ${String(courseModal.level_number).padStart(2, "0")}` : ""}
+        title={
+          courseModal
+            ? `${t("table.level")} ${String(courseModal.level_number).padStart(2, "0")}`
+            : ""
+        }
         subtitle={courseModal ? programGroupLabel(courseModal.program_group) : undefined}
         size="lg"
         accent="primary"
         footer={
           <Button variant="secondary" onClick={() => setCourseModal(null)}>
-            Cerrar
+            {t("common.close")}
           </Button>
         }
       >
@@ -162,26 +162,26 @@ export function ProfesorGruposTable({
           <>
             <ModalInfoBox>
               <strong>{courseModal.levels?.book_name}</strong> · {courseModal.schedule_time} ·{" "}
-              {courseModal.student_count ?? 0} alumno{(courseModal.student_count ?? 0) !== 1 ? "s" : ""}
+              {t("teacher.studentCount", { n: courseModal.student_count ?? 0 })}
             </ModalInfoBox>
             <div className="mt-4">
               <ModalActionGrid>
                 <ModalActionButton
                   icon="reports"
-                  title="+ Crear informe de nivel"
+                  title={t("teacher.createLevelReport")}
                   variant="accent"
                   href={`/profesor/informe/nuevo?curso=${courseModal.id}`}
                   disabled={(courseModal.student_count ?? 0) === 0}
                 />
                 <ModalActionButton
                   icon="reports"
-                  title="Descargar plantilla PDF"
+                  title={t("director.downloadPdfTemplate")}
                   variant="gold"
                   href={PDF_LINKS.template(courseModal.id)}
                 />
                 <ModalActionButton
                   icon="users"
-                  title="Ver lista de alumnos"
+                  title={t("teacher.viewStudentList")}
                   variant="primary"
                   onClick={() => {
                     setCourseModal(null);
@@ -190,7 +190,7 @@ export function ProfesorGruposTable({
                 />
                 <ModalActionButton
                   icon="record"
-                  title="Clases conversacionales"
+                  title={t("teacher.conversationalClasses")}
                   variant="navy"
                   href={`/profesor/conversacional/${courseModal.id}`}
                 />
@@ -203,7 +203,13 @@ export function ProfesorGruposTable({
       <Modal
         open={!!studentsModal}
         onClose={() => setStudentsModal(null)}
-        title={studentsModal ? `Alumnos · Nivel ${String(studentsModal.level_number).padStart(2, "0")}` : ""}
+        title={
+          studentsModal
+            ? t("teacher.studentsTitle", {
+                level: String(studentsModal.level_number).padStart(2, "0"),
+              })
+            : ""
+        }
         subtitle={studentsModal ? programGroupLabel(studentsModal.program_group) : undefined}
         size="2xl"
         accent="gold"
@@ -215,24 +221,22 @@ export function ProfesorGruposTable({
 }
 
 export function ProfesorInformesTable({ reports }: { reports: Report[] }) {
+  const { t } = useLanguage();
   const [reportModal, setReportModal] = useState<Report | null>(null);
 
   return (
     <>
-      <PanelSection id="informes" title="Mis informes" accent="navy">
+      <PanelSection id="informes" title={t("teacher.myReports")} accent="navy">
         {!reports.length ? (
-          <ModalInfoBox>
-            Ve a <strong>Crear informe</strong> en el menú lateral o abre un grupo desde{" "}
-            <strong>Mis grupos</strong>.
-          </ModalInfoBox>
+          <ModalInfoBox>{t("teacher.reportsHint")}</ModalInfoBox>
         ) : (
           <div className="data-table-wrap">
             <table className="text-sm">
               <thead className="text-left">
                 <tr>
-                  <th className="px-3 py-2">Nivel</th>
-                  <th className="px-3 py-2">Grupo</th>
-                  <th className="px-3 py-2">Estado</th>
+                  <th className="px-3 py-2">{t("table.level")}</th>
+                  <th className="px-3 py-2">{t("director.group")}</th>
+                  <th className="px-3 py-2">{t("table.status")}</th>
                   <th className="px-3 py-2"></th>
                 </tr>
               </thead>
@@ -245,7 +249,9 @@ export function ProfesorInformesTable({ reports }: { reports: Report[] }) {
                       <span
                         className={`badge ${r.status === "submitted" ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-800"}`}
                       >
-                        {r.status === "submitted" ? "Enviado" : "Borrador"}
+                        {r.status === "submitted"
+                          ? t("status.submitted")
+                          : t("status.draft")}
                       </span>
                     </td>
                     <td className="px-3 py-2.5 text-right">
@@ -254,7 +260,7 @@ export function ProfesorInformesTable({ reports }: { reports: Report[] }) {
                         onClick={() => setReportModal(r)}
                         className="benfra-btn benfra-btn--accent !px-3 !py-1.5 !text-xs"
                       >
-                        Gestionar
+                        {t("director.manage")}
                       </button>
                     </td>
                   </tr>
@@ -268,7 +274,13 @@ export function ProfesorInformesTable({ reports }: { reports: Report[] }) {
       <Modal
         open={!!reportModal}
         onClose={() => setReportModal(null)}
-        title={reportModal ? `Informe · Nivel ${String(reportModal.level_number).padStart(2, "0")}` : ""}
+        title={
+          reportModal
+            ? t("director.reportLevelTitle", {
+                level: String(reportModal.level_number).padStart(2, "0"),
+              })
+            : ""
+        }
         subtitle={reportModal ? programGroupLabel(reportModal.program_group) : undefined}
         size="md"
         accent="navy"
@@ -277,14 +289,18 @@ export function ProfesorInformesTable({ reports }: { reports: Report[] }) {
           <ModalActionGrid>
             <ModalActionButton
               icon="reports"
-              title={reportModal.status === "draft" ? "Continuar borrador" : "Ver informe"}
+              title={
+                reportModal.status === "draft"
+                  ? t("teacher.continueDraft")
+                  : t("teacher.viewReport")
+              }
               variant="accent"
               href={`/profesor/informe/${reportModal.id}`}
             />
             {reportModal.status === "submitted" ? (
               <ModalActionButton
                 icon="reports"
-                title="Descargar PDF del informe"
+                title={t("teacher.downloadReportPdf")}
                 variant="gold"
                 href={PDF_LINKS.report(reportModal.id)}
                 external
@@ -296,9 +312,7 @@ export function ProfesorInformesTable({ reports }: { reports: Report[] }) {
               />
             )}
             {reportModal.director_feedback_sent_at ? (
-              <ModalInfoBox tone="success">
-                Dirección académica envió retroalimentación sobre este informe.
-              </ModalInfoBox>
+              <ModalInfoBox tone="success">{t("teacher.feedbackReceived")}</ModalInfoBox>
             ) : null}
           </ModalActionGrid>
         ) : null}
@@ -308,22 +322,23 @@ export function ProfesorInformesTable({ reports }: { reports: Report[] }) {
 }
 
 export function ProfesorAlumnosList({ groups }: { groups: Group[] }) {
+  const { t } = useLanguage();
   const [studentsModal, setStudentsModal] = useState<Group | null>(null);
 
   return (
     <>
-      <PanelSection id="alumnos" title="Mis alumnos" accent="gold">
+      <PanelSection id="alumnos" title={t("nav.students")} accent="gold">
         {!groups.length ? (
-          <ModalInfoBox tone="warning">No tienes grupos con alumnos asignados.</ModalInfoBox>
+          <ModalInfoBox tone="warning">{t("teacher.noGroupsWithStudents")}</ModalInfoBox>
         ) : (
           <div className="data-table-wrap">
             <table className="text-sm">
               <thead className="text-left">
                 <tr>
-                  <th className="px-3 py-2">Grupo</th>
-                  <th className="px-3 py-2">Nivel</th>
-                  <th className="px-3 py-2">Horario</th>
-                  <th className="px-3 py-2">Alumnos</th>
+                  <th className="px-3 py-2">{t("director.group")}</th>
+                  <th className="px-3 py-2">{t("table.level")}</th>
+                  <th className="px-3 py-2">{t("table.schedule")}</th>
+                  <th className="px-3 py-2">{t("director.students")}</th>
                   <th className="px-3 py-2"></th>
                 </tr>
               </thead>
@@ -341,7 +356,7 @@ export function ProfesorAlumnosList({ groups }: { groups: Group[] }) {
                         className="benfra-btn benfra-btn--gold !px-3 !py-1.5 !text-xs"
                         disabled={g.students.length === 0}
                       >
-                        Ver lista
+                        {t("teacher.viewList")}
                       </button>
                     </td>
                   </tr>
@@ -355,7 +370,13 @@ export function ProfesorAlumnosList({ groups }: { groups: Group[] }) {
       <Modal
         open={!!studentsModal}
         onClose={() => setStudentsModal(null)}
-        title={studentsModal ? `Alumnos · Nivel ${String(studentsModal.level_number).padStart(2, "0")}` : ""}
+        title={
+          studentsModal
+            ? t("teacher.studentsTitle", {
+                level: String(studentsModal.level_number).padStart(2, "0"),
+              })
+            : ""
+        }
         subtitle={studentsModal ? programGroupLabel(studentsModal.program_group) : undefined}
         size="2xl"
         accent="gold"

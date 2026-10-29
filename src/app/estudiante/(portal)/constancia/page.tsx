@@ -7,8 +7,10 @@ import { ConstanciaPreview } from "@/components/estudiante/ConstanciaPreview";
 import { StudentConstanciaPdfButton } from "@/components/estudiante/StudentRecordPdfButton";
 import { ModalInfoBox } from "@/components/ModalActionButton";
 import { PanelSection } from "@/components/ProfilePanel";
+import { getT } from "@/lib/i18n/get-t";
 
 export default async function EstudianteConstanciaPage() {
+  const t = await getT();
   const session = await getStudentSession();
   if (!session) redirect("/estudiante/login");
 
@@ -20,9 +22,9 @@ export default async function EstudianteConstanciaPage() {
     return (
       <div className="space-y-5">
         <header>
-          <h1 className="text-xl font-bold text-[var(--primary-dark)]">Constancia de estudio</h1>
+          <h1 className="text-xl font-bold text-[var(--primary-dark)]">{t("student.certificateStudy")}</h1>
         </header>
-        <ModalInfoBox tone="warning">Tu acceso al portal está suspendido.</ModalInfoBox>
+        <ModalInfoBox tone="warning">{t("student.accessSuspended")}</ModalInfoBox>
       </div>
     );
   }
@@ -33,11 +35,11 @@ export default async function EstudianteConstanciaPage() {
   return (
     <div className="space-y-5">
       <header>
-        <h1 className="text-xl font-bold text-[var(--primary-dark)]">Constancia de estudio</h1>
-        <p className="mt-1 text-sm text-slate-600">Hola, {firstName}</p>
+        <h1 className="text-xl font-bold text-[var(--primary-dark)]">{t("student.certificateStudy")}</h1>
+        <p className="mt-1 text-sm text-slate-600">{t("director.hello", { name: firstName })}</p>
       </header>
 
-      <PanelSection id="constancia" title="Vista previa" accent="gold">
+      <PanelSection id="constancia" title={t("student.preview")} accent="gold">
         <ConstanciaPreview
           studentName={portal.full_name}
           documentId={session.ci}
@@ -46,7 +48,7 @@ export default async function EstudianteConstanciaPage() {
           scheduleTime={course?.scheduleTime ?? "—"}
         />
         <div className="mt-4 flex justify-end border-t border-slate-100 pt-4">
-          <StudentConstanciaPdfButton label="Descargar constancia PDF" />
+          <StudentConstanciaPdfButton label={t("student.downloadCertificatePdf")} />
         </div>
       </PanelSection>
     </div>

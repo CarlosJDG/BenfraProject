@@ -2,8 +2,10 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import NuevoGrupoForm from "@/components/NuevoGrupoForm";
 import { BackLink, PageHeader } from "@/components/ui";
+import { getT } from "@/lib/i18n/get-t";
 
 export default async function NuevoGrupoPage() {
+  const t = await getT();
   const supabase = await createClient();
   const {
     data: { user },
@@ -31,8 +33,8 @@ export default async function NuevoGrupoPage() {
 
   return (
     <div className="mx-auto max-w-xl space-y-4">
-      <BackLink href="/director/grupos" label="Gestión de grupos" />
-      <PageHeader title="Nuevo grupo" />
+      <BackLink href="/director" label={t("director.panel")} />
+      <PageHeader title={t("nav.newGroup")} />
       <NuevoGrupoForm teachers={teachers ?? []} levels={levels ?? []} />
     </div>
   );

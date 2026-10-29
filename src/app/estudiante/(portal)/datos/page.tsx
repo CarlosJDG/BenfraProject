@@ -5,8 +5,10 @@ import { getStudentPortal } from "@/lib/student-portal";
 import { ModalInfoBox } from "@/components/ModalActionButton";
 import { PanelSection } from "@/components/ProfilePanel";
 import { StudentDatosForm } from "@/components/estudiante/StudentDatosForm";
+import { getT } from "@/lib/i18n/get-t";
 
 export default async function EstudianteDatosPage() {
+  const t = await getT();
   const session = await getStudentSession();
   if (!session) redirect("/estudiante/login");
 
@@ -18,9 +20,9 @@ export default async function EstudianteDatosPage() {
     return (
       <div className="space-y-5">
         <header>
-          <h1 className="text-xl font-bold text-[var(--primary-dark)]">Mis datos</h1>
+          <h1 className="text-xl font-bold text-[var(--primary-dark)]">{t("student.myData")}</h1>
         </header>
-        <ModalInfoBox tone="warning">Tu acceso al portal está suspendido.</ModalInfoBox>
+        <ModalInfoBox tone="warning">{t("student.accessSuspended")}</ModalInfoBox>
       </div>
     );
   }
@@ -30,13 +32,13 @@ export default async function EstudianteDatosPage() {
   return (
     <div className="space-y-5">
       <header>
-        <h1 className="text-xl font-bold text-[var(--primary-dark)]">Mis datos</h1>
+        <h1 className="text-xl font-bold text-[var(--primary-dark)]">{t("student.myData")}</h1>
         <p className="mt-1 text-sm text-slate-600">
-          Hola, {firstName} · Doc. {session.ci}
+          {t("student.helloDoc", { name: firstName, doc: session.ci })}
         </p>
       </header>
 
-      <PanelSection id="datos" title="Datos y PIN" accent="primary">
+      <PanelSection id="datos" title={t("student.dataAndPin")} accent="primary">
         <StudentDatosForm
           initialPhone={portal.phone_whatsapp ?? ""}
           initialEmail={portal.email ?? ""}

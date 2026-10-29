@@ -7,8 +7,10 @@ import { LevelReportPreview } from "@/components/estudiante/LevelReportPreview";
 import { StudentPdfDownloadButton } from "@/components/estudiante/StudentPdfDownloadButton";
 import { ModalInfoBox } from "@/components/ModalActionButton";
 import { PanelSection } from "@/components/ProfilePanel";
+import { getT } from "@/lib/i18n/get-t";
 
 export default async function EstudianteReporteActualPage() {
+  const t = await getT();
   const session = await getStudentSession();
   if (!session) redirect("/estudiante/login");
 
@@ -20,9 +22,9 @@ export default async function EstudianteReporteActualPage() {
     return (
       <div className="space-y-5">
         <header>
-          <h1 className="text-xl font-bold text-[var(--primary-dark)]">Informe actual</h1>
+          <h1 className="text-xl font-bold text-[var(--primary-dark)]">{t("student.currentReport")}</h1>
         </header>
-        <ModalInfoBox tone="warning">Tu acceso al portal está suspendido.</ModalInfoBox>
+        <ModalInfoBox tone="warning">{t("student.accessSuspended")}</ModalInfoBox>
       </div>
     );
   }
@@ -34,11 +36,11 @@ export default async function EstudianteReporteActualPage() {
   return (
     <div className="space-y-5">
       <header>
-        <h1 className="text-xl font-bold text-[var(--primary-dark)]">Informe actual</h1>
-        <p className="mt-1 text-sm text-slate-600">Hola, {firstName}</p>
+        <h1 className="text-xl font-bold text-[var(--primary-dark)]">{t("student.currentReport")}</h1>
+        <p className="mt-1 text-sm text-slate-600">{t("director.hello", { name: firstName })}</p>
       </header>
 
-      <PanelSection id="reporte" title="Reporte de nivel" accent="accent">
+      <PanelSection id="reporte" title={t("student.levelReport")} accent="accent">
         {latest ? (
           <>
             <LevelReportPreview
@@ -51,13 +53,14 @@ export default async function EstudianteReporteActualPage() {
               showDownload={false}
             />
             <div className="mt-4 flex justify-end border-t border-slate-100 pt-4">
-              <StudentPdfDownloadButton reportId={latest.report.reportId} label="Descargar PDF del informe" />
+              <StudentPdfDownloadButton
+                reportId={latest.report.reportId}
+                label={t("student.downloadReportPdf")}
+              />
             </div>
           </>
         ) : (
-          <ModalInfoBox>
-            Aún no tienes un informe publicado. Te avisaremos por WhatsApp cuando esté listo.
-          </ModalInfoBox>
+          <ModalInfoBox>{t("student.noCurrentReport")}</ModalInfoBox>
         )}
       </PanelSection>
     </div>

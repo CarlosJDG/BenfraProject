@@ -9,6 +9,7 @@ import { DeveloperWatermark } from "@/components/DeveloperWatermark";
 import { SidebarGreeting } from "@/components/SidebarGreeting";
 import { StudentSignOutButton } from "@/components/estudiante/StudentSignOutButton";
 import { NavIcon } from "@/components/NavIcon";
+import { LanguageToggle } from "@/components/i18n/LanguageToggle";
 import { useLanguage } from "@/components/i18n/LanguageProvider";
 import { groupNavBySection, isNavActive, navAccentStyles, type NavItem } from "@/lib/nav";
 
@@ -199,19 +200,19 @@ export function AppShell({
         )}
 
         <div className="main-canvas flex min-w-0 flex-1 flex-col">
-          <header className="sticky top-0 z-30 border-b border-[var(--border)] bg-white/80 backdrop-blur-xl lg:hidden">
-            <div className="flex items-center gap-3 px-4 py-3">
+          <header className="sticky top-0 z-30 border-b border-[var(--border)] bg-white/80 backdrop-blur-xl">
+            <div className="flex items-center gap-3 px-4 py-3 lg:px-8">
               <button
                 type="button"
                 onClick={() => setMobileOpen(true)}
-                className="rounded-xl border border-[var(--border)] bg-white p-2.5 text-[var(--primary)] shadow-sm"
+                className="rounded-xl border border-[var(--border)] bg-white p-2.5 text-[var(--primary)] shadow-sm lg:hidden"
                 aria-label={t("shell.openMenu")}
               >
                 <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                   <path strokeLinecap="round" strokeLinejoin="round" d="M4 6h16M4 12h16M4 18h16" />
                 </svg>
               </button>
-              <div className="min-w-0 flex-1">
+              <div className="min-w-0 flex-1 lg:hidden">
                 <p className="truncate text-sm font-bold text-[var(--primary-dark)]">
                   {t("shell.hello", { name: firstName })}
                 </p>
@@ -222,6 +223,9 @@ export function AppShell({
                       ? t("role.student")
                       : t("role.teacher")}
                 </p>
+              </div>
+              <div className="ml-auto">
+                <LanguageToggle variant="onLight" />
               </div>
             </div>
           </header>

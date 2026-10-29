@@ -2,8 +2,10 @@ import { redirect } from "next/navigation";
 import { DirectorWhatsAppEditor } from "@/components/DirectorWhatsAppEditor";
 import { PanelSection } from "@/components/ProfilePanel";
 import { createClient } from "@/lib/supabase/server";
+import { getT } from "@/lib/i18n/get-t";
 
 export default async function DirectorWhatsAppPage() {
+  const t = await getT();
   const supabase = await createClient();
   const {
     data: { user },
@@ -22,13 +24,11 @@ export default async function DirectorWhatsAppPage() {
   return (
     <div className="space-y-5">
       <header>
-        <h1 className="text-xl font-bold text-[var(--primary-dark)]">WhatsApp</h1>
-        <p className="mt-1 text-sm text-slate-600">
-          Número donde recibirás avisos cuando un profesor envíe un informe.
-        </p>
+        <h1 className="text-xl font-bold text-[var(--primary-dark)]">{t("nav.whatsapp")}</h1>
+        <p className="mt-1 text-sm text-slate-600">{t("director.whatsappHint")}</p>
       </header>
 
-      <PanelSection id="whatsapp" title="Tu WhatsApp (director)" accent="gold">
+      <PanelSection id="whatsapp" title={t("director.yourWhatsapp")} accent="gold">
         <DirectorWhatsAppEditor initialPhone={profile.phone_whatsapp ?? null} />
       </PanelSection>
     </div>

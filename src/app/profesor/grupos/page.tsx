@@ -2,8 +2,10 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getProfesorPanelData } from "@/lib/profesor-dashboard";
 import { ProfesorGruposTable } from "@/components/panel/profesor/ProfesorPanelSections";
+import { getT } from "@/lib/i18n/get-t";
 
 export default async function ProfesorGruposPage() {
+  const t = await getT();
   const supabase = await createClient();
   const {
     data: { user },
@@ -14,13 +16,13 @@ export default async function ProfesorGruposPage() {
   if (profile?.role === "director") redirect("/director");
 
   const { courses, groups } = await getProfesorPanelData(user.id);
-  const firstName = profile?.full_name?.split(/\s+/)[0] ?? "Profesor";
+  const firstName = profile?.full_name?.split(/\s+/)[0] ?? t("role.teacher");
 
   return (
     <div className="space-y-5">
       <header>
-        <h1 className="text-xl font-bold text-[var(--primary-dark)]">Mis grupos</h1>
-        <p className="mt-1 text-sm text-slate-600">Hola, {firstName}</p>
+        <h1 className="text-xl font-bold text-[var(--primary-dark)]">{t("teacher.myGroups")}</h1>
+        <p className="mt-1 text-sm text-slate-600">{t("director.hello", { name: firstName })}</p>
       </header>
       <ProfesorGruposTable courses={courses} groups={groups} />
     </div>

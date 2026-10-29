@@ -137,8 +137,8 @@ export function DirectorPanelShell({
                 <tr>
                   <th className="px-3 py-2">{t("director.teacher")}</th>
                   <th className="px-3 py-2">{t("director.group")}</th>
-                  <th className="px-3 py-2">Nivel</th>
-                  <th className="px-3 py-2">Estado</th>
+                  <th className="px-3 py-2">{t("table.level")}</th>
+                  <th className="px-3 py-2">{t("director.status")}</th>
                   <th className="px-3 py-2"></th>
                 </tr>
               </thead>
@@ -146,7 +146,7 @@ export function DirectorPanelShell({
                 {!reports.length ? (
                   <tr>
                     <td colSpan={5} className="px-3 py-6 text-center text-slate-500">
-                      No hay informes.
+                      {t("director.noReports")}
                     </td>
                   </tr>
                 ) : (
@@ -159,7 +159,9 @@ export function DirectorPanelShell({
                         <span
                           className={`badge ${r.status === "submitted" ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-800"}`}
                         >
-                          {r.status === "submitted" ? "Enviado" : "Borrador"}
+                          {r.status === "submitted"
+                            ? t("director.submittedStatus")
+                            : t("director.draftStatus")}
                         </span>
                       </td>
                       <td className="px-3 py-2.5 text-right">
@@ -191,13 +193,13 @@ export function DirectorPanelShell({
             <Card className="mt-3 !p-3">
               <div className="flex flex-wrap gap-2 text-sm">
                 <span className={`rounded-full px-3 py-1 ${resultColor("aprobado")}`}>
-                  Aprobados: {stats.aprobados}
+                  {t("director.approved", { n: stats.aprobados })}
                 </span>
                 <span className={`rounded-full px-3 py-1 ${resultColor("en_riesgo")}`}>
-                  En riesgo: {stats.enRiesgo}
+                  {t("director.atRisk", { n: stats.enRiesgo })}
                 </span>
                 <span className={`rounded-full px-3 py-1 ${resultColor("reprobado")}`}>
-                  Reprobados: {stats.reprobados}
+                  {t("director.failed", { n: stats.reprobados })}
                 </span>
               </div>
             </Card>
@@ -211,7 +213,7 @@ export function DirectorPanelShell({
         title={courseModal ? programGroupLabel(courseModal.program_group) : ""}
         subtitle={
           courseModal
-            ? `Nivel ${String(courseModal.level_number).padStart(2, "0")} · ${courseModal.schedule_time}`
+            ? `${t("table.level")} ${String(courseModal.level_number).padStart(2, "0")} · ${courseModal.schedule_time}`
             : undefined
         }
         size="md"
@@ -221,26 +223,31 @@ export function DirectorPanelShell({
           <ModalActionGrid>
             <ModalActionButton
               icon="groups"
-              title="Gestionar alumnos"
+              title={t("director.manageStudents")}
               variant="accent"
               href={`/director/grupos/${courseModal.id}`}
             />
             <ModalActionButton
               icon="reports"
-              title="Descargar plantilla PDF"
+              title={t("director.downloadPdfTemplate")}
               variant="gold"
               href={PDF_LINKS.template(courseModal.id)}
             />
             <ModalActionButton
               icon="teachers"
-              title="Profesor asignado"
+              title={t("director.assignedTeacher")}
               description={teacherMap[courseModal.teacher_id] ?? "—"}
               variant="neutral"
               disabled
             />
             <ModalInfoBox tone={courseModal.is_active ? "success" : "warning"}>
-              Estado: {courseModal.is_active ? "Activo" : "Archivado"} ·{" "}
-              {studentCounts[courseModal.id] ?? 0} alumnos
+              {courseModal.is_active
+                ? t("director.groupStatusActive", {
+                    n: studentCounts[courseModal.id] ?? 0,
+                  })
+                : t("director.groupStatusArchived", {
+                    n: studentCounts[courseModal.id] ?? 0,
+                  })}
             </ModalInfoBox>
           </ModalActionGrid>
         ) : null}
@@ -249,7 +256,13 @@ export function DirectorPanelShell({
       <Modal
         open={!!reportModal}
         onClose={() => setReportModal(null)}
-        title={reportModal ? `Informe · Nivel ${String(reportModal.level_number).padStart(2, "0")}` : ""}
+        title={
+          reportModal
+            ? t("director.reportLevelTitle", {
+                level: String(reportModal.level_number).padStart(2, "0"),
+              })
+            : ""
+        }
         subtitle={
           reportModal
             ? `${programGroupLabel(reportModal.program_group)} · ${teacherMap[reportModal.teacher_id] ?? ""}`
@@ -262,7 +275,7 @@ export function DirectorPanelShell({
           <ModalActionGrid>
             <ModalActionButton
               icon="chart"
-              title="Gestionar informe"
+              title={t("director.manageReport")}
               variant="accent"
               href={`/director/informe/${reportModal.id}`}
             />
@@ -270,7 +283,7 @@ export function DirectorPanelShell({
               <>
                 <ModalActionButton
                   icon="reports"
-                  title="Descargar PDF"
+                  title={t("director.downloadPdf")}
                   variant="gold"
                   href={PDF_LINKS.report(reportModal.id)}
                   external
@@ -278,7 +291,7 @@ export function DirectorPanelShell({
                 {reportModal.scan_original_name ? (
                   <ModalActionButton
                     icon="reports"
-                    title="PDF escaneado"
+                    title={t("director.scannedPdf")}
                     description={reportModal.scan_original_name}
                     variant="primary"
                     href={PDF_LINKS.scan(reportModal.id)}
@@ -287,8 +300,8 @@ export function DirectorPanelShell({
                 ) : (
                   <ModalActionButton
                     icon="reports"
-                    title="Subir PDF escaneado"
-                    description="Aún no hay copia escaneada del informe"
+                    title={t("director.uploadScannedPdf")}
+                    description={t("director.noScannedCopy")}
                     variant="neutral"
                     href={`/director/informe/${reportModal.id}?tab=documentos`}
                   />
@@ -296,7 +309,7 @@ export function DirectorPanelShell({
               </>
             ) : (
               <>
-                <ModalInfoBox tone="warning">Este informe aún está en borrador.</ModalInfoBox>
+                <ModalInfoBox tone="warning">{t("director.reportStillDraft")}</ModalInfoBox>
                 <DeleteDraftReportButton
                   reportId={reportModal.id}
                   onDeleted={() => setReportModal(null)}
