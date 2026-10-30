@@ -30,7 +30,8 @@ export function DirectorFeedbackForm({
   embedded?: boolean;
 }) {
   const router = useRouter();
-  const { t } = useLanguage();
+  const { t, locale } = useLanguage();
+  const dateLocale = locale === "es" ? "es-VE" : "en-US";
   const [feedback, setFeedback] = useState(initialFeedback);
   const [sentAt, setSentAt] = useState(initialSentAt);
   const [busy, setBusy] = useState(false);
@@ -50,7 +51,7 @@ export function DirectorFeedbackForm({
     const data = await res.json().catch(() => ({}));
 
     if (!res.ok) {
-      setError(data.error ?? "No se pudo guardar la retroalimentación.");
+      setError(data.error ?? t("sweep.feedbackSaveError"));
       setBusy(false);
       return;
     }
@@ -72,32 +73,28 @@ export function DirectorFeedbackForm({
       {!embedded ? (
         <div>
           <p className="text-xs font-bold uppercase tracking-wide text-[var(--primary)]">
-            Retroalimentación al profesor
+            {t("sweep.feedbackToTeacher")}
           </p>
           <h1 className="mt-1 text-2xl font-bold text-[var(--primary-dark)]">{teacherName}</h1>
           <p className="mt-1 text-sm text-slate-600">
-            {groupLabel} · Nivel {String(levelNumber).padStart(2, "0")} · {scheduleTime}
+            {groupLabel} ·{" "}
+            {t("common.levelN", { n: String(levelNumber).padStart(2, "0") })} · {scheduleTime}
           </p>
         </div>
       ) : null}
 
       {status !== "submitted" ? (
-        <Alert variant="info">
-          Este informe aún está en borrador. El profesor debe enviarlo antes de que puedas
-          retroalimentar.
-        </Alert>
+        <Alert variant="info">{t("sweep.reportStillDraft")}</Alert>
       ) : null}
 
       {sentAt ? (
         <Alert variant="success">
-          Retroalimentación enviada al profesor el{" "}
-          {new Date(sentAt).toLocaleString("es-VE")}. Puedes editarla y volver a enviar.
+          {t("sweep.feedbackSentOn", {
+            date: new Date(sentAt).toLocaleString(dateLocale),
+          })}
         </Alert>
       ) : status === "submitted" ? (
-        <Alert variant="info">
-          Escribe tus observaciones y pulsa «Enviar al profesor». El docente las verá en su
-          informe enviado.
-        </Alert>
+        <Alert variant="info">{t("sweep.feedbackWriteHint")}</Alert>
       ) : null}
 
       {error ? <Alert variant="error">{error}</Alert> : null}
@@ -105,19 +102,16 @@ export function DirectorFeedbackForm({
 
       <Card>
         <label className="block text-sm font-bold text-[var(--primary-dark)]">
-          Observaciones del director
+          {t("sweep.directorNotes")}
         </label>
-        <p className="mt-1 text-sm text-slate-500">
-          Comentarios sobre el informe, desempeño del grupo, correcciones o indicaciones para el
-          profesor.
-        </p>
+        <p className="mt-1 text-sm text-slate-500">{t("sweep.directorNotesHint")}</p>
         <textarea
           value={feedback}
           onChange={(e) => setFeedback(e.target.value)}
           disabled={status !== "submitted" || busy}
           rows={8}
           className="mt-3 w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm leading-relaxed disabled:bg-slate-100"
-          placeholder="Ej.: Revisar las calificaciones de asistencia del alumno #3. Excelente trabajo general con el grupo. Reforzar participación oral en la próxima unidad…"
+          placeholder={t("sweep.feedbackPlaceholder")}
         />
 
         <div className="mt-4 flex flex-wrap gap-2">
@@ -126,7 +120,11 @@ export function DirectorFeedbackForm({
             disabled={status !== "submitted" || busy || !feedback.trim()}
             onClick={() => submit(true)}
           >
-            {busy ? "Enviando…" : sentAt ? "Actualizar y reenviar al profesor" : "Enviar al profesor"}
+            {busy
+              ? t("sweep.sending")
+              : sentAt
+                ? t("sweep.updateResendTeacher")
+                : t("sweep.sendToTeacher")}
           </Button>
           <Button
             type="button"
@@ -134,7 +132,7 @@ export function DirectorFeedbackForm({
             disabled={status !== "submitted" || busy || !feedback.trim()}
             onClick={() => submit(false)}
           >
-            Guardar borrador
+            {t("sweep.saveDraft")}
           </Button>
         </div>
       </Card>

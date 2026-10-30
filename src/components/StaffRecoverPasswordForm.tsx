@@ -3,30 +3,18 @@
 import { useState, useTransition } from "react";
 import Link from "next/link";
 import { BrandMotionLogo } from "@/components/BrandMotionLogo";
+import { useLanguage } from "@/components/i18n/LanguageProvider";
 import { requestStaffPasswordReset } from "@/app/login/recuperar/actions";
 
 type StaffRole = "director" | "teacher";
 
-const META: Record<
-  StaffRole,
-  { title: string; badge: string; loginHref: string; loginLabel: string }
-> = {
-  director: {
-    title: "Recuperar contraseña",
-    badge: "Dirección académica",
-    loginHref: "/login/director",
-    loginLabel: "Volver al login de dirección",
-  },
-  teacher: {
-    title: "Recuperar contraseña",
-    badge: "Profesores",
-    loginHref: "/login/profesor",
-    loginLabel: "Volver al login docente",
-  },
-};
-
 export function StaffRecoverPasswordForm({ role }: { role: StaffRole }) {
-  const meta = META[role];
+  const { t } = useLanguage();
+  const loginHref = role === "director" ? "/login/director" : "/login/profesor";
+  const badge =
+    role === "director" ? t("sweep.recoverDirectorBadge") : t("sweep.recoverTeacherBadge");
+  const loginLabel =
+    role === "director" ? t("sweep.recoverBackDirector") : t("sweep.recoverBackTeacher");
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
@@ -52,7 +40,7 @@ export function StaffRecoverPasswordForm({ role }: { role: StaffRole }) {
             setError(result.error);
           }
         } catch {
-          setError("No se pudo enviar el correo. Intenta de nuevo.");
+          setError(t("sweep.resetEmailFail"));
         }
       })();
     });
@@ -65,9 +53,11 @@ export function StaffRecoverPasswordForm({ role }: { role: StaffRole }) {
         <div className="mb-8 flex flex-col items-center text-center">
           <BrandMotionLogo size={176} className="mb-5" />
           <span className="rounded-full bg-[var(--primary)]/10 px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-[var(--primary)]">
-            {meta.badge}
+            {badge}
           </span>
-          <h1 className="mt-3 text-xl font-bold text-[var(--primary-dark)]">{meta.title}</h1>
+          <h1 className="mt-3 text-xl font-bold text-[var(--primary-dark)]">
+            {t("sweep.recoverTitle")}
+          </h1>
         </div>
 
         {success ? (
@@ -76,29 +66,26 @@ export function StaffRecoverPasswordForm({ role }: { role: StaffRole }) {
               {success}
             </p>
             <Link
-              href={meta.loginHref}
+              href={loginHref}
               className="block w-full rounded-xl bg-[var(--primary)] py-3 text-center font-semibold text-white shadow-md"
             >
-              Ir al login
+              {t("sweep.goLogin")}
             </Link>
           </div>
         ) : (
           <form onSubmit={handleSubmit} className="space-y-4">
             <input type="hidden" name="role" value={role} />
-            <p className="text-sm text-slate-600">
-              Ingresa el correo de tu cuenta. Te enviaremos un enlace para crear una contraseña
-              nueva.
-            </p>
+            <p className="text-sm text-slate-600">{t("sweep.recoverHint")}</p>
             <div>
               <label className="mb-1.5 block text-sm font-medium text-slate-700">
-                Correo electrónico
+                {t("login.email")}
               </label>
               <input
                 type="email"
                 name="email"
                 required
                 className="input-field"
-                placeholder="tu@correo.com"
+                placeholder="you@email.com"
                 autoComplete="email"
               />
             </div>
@@ -112,17 +99,17 @@ export function StaffRecoverPasswordForm({ role }: { role: StaffRole }) {
               disabled={pending}
               className="w-full rounded-xl bg-[var(--primary)] py-3 font-semibold text-white shadow-md transition hover:bg-[var(--primary-light)] disabled:opacity-50"
             >
-              {pending ? "Enviando…" : "Enviar enlace"}
+              {pending ? t("login.sending") : t("login.sendReset")}
             </button>
           </form>
         )}
 
         <div className="mt-6 flex flex-col items-center gap-2 text-sm">
-          <Link href={meta.loginHref} className="font-medium text-[var(--primary)] hover:underline">
-            ← {meta.loginLabel}
+          <Link href={loginHref} className="font-medium text-[var(--primary)] hover:underline">
+            ← {loginLabel}
           </Link>
           <Link href="/" className="text-slate-500 hover:text-[var(--primary)]">
-            Inicio
+            {t("sweep.home")}
           </Link>
         </div>
       </div>

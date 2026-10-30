@@ -31,19 +31,21 @@ export function TeacherWhatsAppEditor({
     const data = await res.json().catch(() => ({}));
 
     if (!res.ok) {
-      setMessage(data.error ?? "No se pudo guardar.");
+      setMessage(data.error ?? t("sweep.saveError"));
       setBusy(false);
       return;
     }
 
     setSaved(phone.trim());
-    setMessage("WhatsApp guardado.");
+    setMessage(t("sweep.waSaved"));
     setBusy(false);
   }
 
   return (
     <Card>
-      <h3 className="text-sm font-bold text-[var(--primary-dark)]">WhatsApp de {teacherName}</h3>
+      <h3 className="text-sm font-bold text-[var(--primary-dark)]">
+        {t("sweep.waOfTeacher", { name: teacherName })}
+      </h3>
       <div className="mt-3 flex flex-wrap items-end gap-2">
         <label className="min-w-[14rem] flex-1 text-sm">
           <span className="font-medium text-slate-700">{t("wa.numberLabel")}</span>

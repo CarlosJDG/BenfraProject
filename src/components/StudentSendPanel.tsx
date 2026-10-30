@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useLanguage } from "@/components/i18n/LanguageProvider";
 import type { ReportStudentSummary } from "@/lib/report-student-summary";
 import {
   buildStudentResultWhatsAppMessage,
@@ -29,6 +30,7 @@ export function StudentSendPanel({
   reportSubmitted: boolean;
   summary: ReportStudentSummary;
 }) {
+  const { t } = useLanguage();
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
@@ -73,10 +75,10 @@ export function StudentSendPanel({
 
   async function sendAllWhatsApp() {
     if (!withPhone.length) {
-      setError("Ningún alumno tiene WhatsApp.");
+      setError(t("sweep.noStudentWa"));
       return;
     }
-    if (!confirm(`Se abrirán ${withPhone.length} chats de WhatsApp. ¿Continuar?`)) return;
+    if (!confirm(t("sweep.confirmWaChats", { n: withPhone.length }))) return;
     setBusy("wa-all");
     for (let i = 0; i < withPhone.length; i++) {
       sendWhatsApp(withPhone[i]);
@@ -87,10 +89,10 @@ export function StudentSendPanel({
 
   async function sendAllEmail() {
     if (!withEmail.length) {
-      setError("Ningún alumno tiene correo en el portal.");
+      setError(t("sweep.noStudentEmail"));
       return;
     }
-    if (!confirm(`Se enviará correo a ${withEmail.length} alumno(s). ¿Continuar?`)) return;
+    if (!confirm(t("sweep.confirmEmails", { n: withEmail.length }))) return;
     setBusy("em-all");
     setError(null);
     const res = await fetch(`/api/reports/${reportId}/email`, {
@@ -99,14 +101,14 @@ export function StudentSendPanel({
       body: JSON.stringify({ kind: "student_result" }),
     });
     const data = await res.json().catch(() => ({}));
-    if (!res.ok) setError(data.error ?? "No se pudo enviar.");
-    else setMessage(`Correos enviados a ${withEmail.length} alumno(s).`);
+    if (!res.ok) setError(data.error ?? t("sweep.sendError"));
+    else setMessage(t("sweep.emailsSentCount", { n: withEmail.length }));
     setBusy(null);
   }
 
   return (
     <Card className="!p-4">
-      <h3 className="text-sm font-bold text-[var(--primary-dark)]">Resultados a estudiantes</h3>
+      <h3 className="text-sm font-bold text-[var(--primary-dark)]">{t("sweep.studentResults")}</h3>
       <p className="mt-0.5 text-xs text-slate-500">
         WhatsApp en Grupos y alumnos · Correo en Mis datos del portal estudiante.
       </p>

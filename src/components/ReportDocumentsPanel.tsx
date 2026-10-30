@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useRef, useState } from "react";
 import { useLanguage } from "@/components/i18n/LanguageProvider";
 import { PDF_LINKS } from "@/lib/pdf-links";
@@ -26,7 +25,8 @@ export function ReportDocumentsPanel({
   initialScan?: ScanInfo;
   backBasePath: "director" | "profesor";
 }) {
-  const { t } = useLanguage();
+  const { t, locale } = useLanguage();
+  const dateLocale = locale === "es" ? "es-VE" : "en-US";
   const inputRef = useRef<HTMLInputElement>(null);
   const [scan, setScan] = useState<ScanInfo>(
     initialScan ?? { name: null, uploadedAt: null }
@@ -36,12 +36,12 @@ export function ReportDocumentsPanel({
 
   async function handleUpload(file: File) {
     if (!reportId) {
-      setMessage("Guarda el informe primero para poder subir el PDF escaneado.");
+      setMessage(t("sweep.saveReportFirstScan"));
       return;
     }
 
     if (file.type !== "application/pdf") {
-      setMessage("Solo se permiten archivos PDF.");
+      setMessage(t("sweep.onlyPdfFiles"));
       return;
     }
 
@@ -58,7 +58,7 @@ export function ReportDocumentsPanel({
     const data = await res.json().catch(() => ({}));
 
     if (!res.ok) {
-      setMessage(data.error ?? "No se pudo subir el PDF.");
+      setMessage(data.error ?? t("sweep.uploadPdfError"));
       setBusy(false);
       return;
     }
@@ -67,7 +67,7 @@ export function ReportDocumentsPanel({
       name: data.scan_original_name ?? file.name,
       uploadedAt: data.scan_uploaded_at ?? new Date().toISOString(),
     });
-    setMessage("PDF subido correctamente.");
+    setMessage(t("sweep.pdfUploaded"));
     setBusy(false);
   }
 
@@ -82,25 +82,25 @@ export function ReportDocumentsPanel({
     const data = await res.json().catch(() => ({}));
 
     if (!res.ok) {
-      setMessage(data.error ?? "No se pudo eliminar.");
+      setMessage(data.error ?? t("sweep.deleteError"));
       setBusy(false);
       return;
     }
 
     setScan({ name: null, uploadedAt: null });
-    setMessage("PDF eliminado.");
+    setMessage(t("sweep.pdfDeleted"));
     setBusy(false);
   }
 
   return (
     <Card className="mt-4">
       <h3 className="text-sm font-bold uppercase tracking-wide text-[var(--primary-dark)]">
-        Documentos PDF
+        {t("sweep.docsSection")}
       </h3>
       <p className="mt-2 text-sm text-slate-600">
-        Descarga la plantilla en blanco o el informe en PDF
-        {directorMode ? " (incluye tus correcciones)" : ""}. También puedes completar la
-        plantilla a mano y subir el PDF escaneado.
+        {t("sweep.docsHint", {
+          extra: directorMode ? t("sweep.docsIncludesCorrections") : "",
+        })}
       </p>
 
       <div className="mt-4 flex flex-wrap gap-2">
@@ -121,18 +121,16 @@ export function ReportDocumentsPanel({
       </div>
 
       <div className="mt-5 rounded-xl border border-dashed border-slate-300 bg-slate-50/80 p-4">
-        <p className="text-sm font-semibold text-slate-700">PDF escaneado (informe a mano)</p>
+        <p className="text-sm font-semibold text-slate-700">{t("sweep.scanTitle")}</p>
         {!reportId ? (
-          <p className="mt-2 text-sm text-slate-500">
-            Cuando el informe esté creado podrás subir el PDF escaneado aquí.
-          </p>
+          <p className="mt-2 text-sm text-slate-500">{t("sweep.scanWhenReady")}</p>
         ) : scan.name ? (
           <div className="mt-3 flex flex-wrap items-center gap-3">
             <div className="text-sm text-slate-700">
               <span className="font-medium">{scan.name}</span>
               {scan.uploadedAt ? (
                 <span className="ml-2 text-slate-500">
-                  · {new Date(scan.uploadedAt).toLocaleString("es-VE")}
+                  · {new Date(scan.uploadedAt).toLocaleString(dateLocale)}
                 </span>
               ) : null}
             </div>
@@ -142,20 +140,20 @@ export function ReportDocumentsPanel({
               rel="noopener noreferrer"
               className="text-sm font-semibold text-[var(--primary)] hover:underline"
             >
-              Abrir PDF
+              {t("sweep.openPdf")}
             </a>
             {canUpload ? (
               <Button type="button" variant="secondary" disabled={busy} onClick={handleDelete}>
-                Eliminar
+                {t("common.delete")}
               </Button>
             ) : null}
           </div>
         ) : (
           <p className="mt-2 text-sm text-slate-500">
-            Aún no hay PDF subido.
+            {t("sweep.noScanYet")}
             {!canUpload
-              ? " El informe ya fue enviado; solo el director puede adjuntar o reemplazar PDFs."
-              : " Sube el PDF del informe completado a mano."}
+              ? t("sweep.reportSentDirectorOnly")
+              : t("sweep.uploadHandwrittenHint")}
           </p>
         )}
 
@@ -172,14 +170,10 @@ export function ReportDocumentsPanel({
                 e.target.value = "";
               }}
             />
-            <Button
-              type="button"
-              disabled={busy}
-              onClick={() => inputRef.current?.click()}
-            >
-              {scan.name ? "Reemplazar PDF" : "Subir PDF escaneado"}
+            <Button type="button" disabled={busy} onClick={() => inputRef.current?.click()}>
+              {scan.name ? t("sweep.replacePdf") : t("sweep.uploadScan")}
             </Button>
-            <span className="text-xs text-slate-500">Solo PDF · máx. 10 MB</span>
+            <span className="text-xs text-slate-500">{t("sweep.onlyPdfMax")}</span>
           </div>
         ) : null}
       </div>
@@ -187,9 +181,7 @@ export function ReportDocumentsPanel({
       {message ? <p className="mt-3 text-sm text-slate-600">{message}</p> : null}
 
       {backBasePath === "profesor" && !directorMode ? (
-        <p className="mt-3 text-xs text-slate-500">
-          Tras enviar el informe podrás descargar el PDF con la retroalimentación del director.
-        </p>
+        <p className="mt-3 text-xs text-slate-500">{t("sweep.afterSubmitFeedbackPdf")}</p>
       ) : null}
     </Card>
   );

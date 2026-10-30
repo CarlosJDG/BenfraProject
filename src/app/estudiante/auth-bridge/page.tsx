@@ -6,10 +6,12 @@ import {
   clearStudentSessionToken,
   readStudentSessionToken,
 } from "@/components/InAppBrowserHint";
+import { useLanguage } from "@/components/i18n/LanguageProvider";
 
-/** Puente de sesión para Safari / WhatsApp en iOS (cookies restringidas en WebView). */
+/** Session bridge for Safari / WhatsApp on iOS (restricted cookies in WebView). */
 export default function EstudianteAuthBridgePage() {
   const router = useRouter();
+  const { t } = useLanguage();
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -27,7 +29,7 @@ export default function EstudianteAuthBridgePage() {
 
         if (!res.ok) {
           const data = await res.json();
-          setError(data.error ?? "No se pudo iniciar sesión.");
+          setError(data.error ?? t("sweep.loginFailed"));
           return;
         }
       }
@@ -37,7 +39,7 @@ export default function EstudianteAuthBridgePage() {
     }
 
     void sync();
-  }, [router]);
+  }, [router, t]);
 
   return (
     <main className="flex min-h-[100dvh] items-center justify-center bg-slate-50 px-4">
@@ -46,11 +48,11 @@ export default function EstudianteAuthBridgePage() {
           <>
             <p className="font-medium text-red-600">{error}</p>
             <a href="/estudiante/login" className="mt-3 inline-block text-[var(--primary)] underline">
-              Volver al login
+              {t("sweep.backLogin")}
             </a>
           </>
         ) : (
-          <p>Entrando al portal…</p>
+          <p>{t("sweep.enteringPortal")}</p>
         )}
       </div>
     </main>

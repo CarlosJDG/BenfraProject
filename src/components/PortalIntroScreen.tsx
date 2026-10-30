@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
+import { useLanguage } from "@/components/i18n/LanguageProvider";
 import { INTRO_FALLBACK_SECONDS } from "@/lib/portal-intro";
 
 type PortalIntroScreenProps = {
@@ -12,6 +13,7 @@ type PortalIntroScreenProps = {
 };
 
 export function PortalIntroScreen({ videoSrc, loginHref, label }: PortalIntroScreenProps) {
+  const { t } = useLanguage();
   const router = useRouter();
   const videoRef = useRef<HTMLVideoElement>(null);
   const [phase, setPhase] = useState<"playing" | "leaving">("playing");
@@ -62,7 +64,7 @@ export function PortalIntroScreen({ videoSrc, loginHref, label }: PortalIntroScr
       className={`portal-intro fixed inset-0 z-50 flex items-center justify-center bg-black transition-opacity duration-500 ${
         phase === "leaving" ? "opacity-0" : "opacity-100"
       }`}
-      aria-label={`Introducción — ${label}`}
+      aria-label={t("sweep.introAria", { label })}
     >
       {!useFallback ? (
         <video

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useLanguage } from "@/components/i18n/LanguageProvider";
 
 export type PanelSectionLink = {
   id: string;
@@ -66,12 +67,13 @@ export function ProfilePanel({
   children: React.ReactNode;
   role: "director" | "teacher" | "student";
 }) {
+  const { t } = useLanguage();
   const roleLabel =
     role === "director"
-      ? "Dirección académica"
+      ? t("sweep.roleDirector")
       : role === "teacher"
-        ? "Portal docente"
-        : "Portal estudiante";
+        ? t("sweep.roleTeacherPortal")
+        : t("sweep.roleStudentPortal");
 
   return (
     <div className="profile-panel">

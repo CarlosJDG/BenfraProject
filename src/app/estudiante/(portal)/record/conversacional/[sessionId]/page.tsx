@@ -5,6 +5,8 @@ import { getStudentSession } from "@/lib/student-session";
 import { getStudentPortal } from "@/lib/student-portal";
 import { getConversationalPerformance } from "@/lib/student-academic";
 import { StudentPortalHero } from "@/components/estudiante/StudentPortalHero";
+import { getT } from "@/lib/i18n/get-t";
+import { getServerLocale } from "@/lib/i18n/locale";
 import { Card } from "@/components/ui";
 
 function MetricBar({ label, value, max = 5 }: { label: string; value: number | null; max?: number }) {
@@ -31,6 +33,9 @@ export default async function ConversacionalPerformancePage({
   params: Promise<{ sessionId: string }>;
 }) {
   const { sessionId } = await params;
+  const t = await getT();
+  const locale = await getServerLocale();
+  const dateLocale = locale === "es" ? "es-VE" : "en-US";
   const session = await getStudentSession();
   if (!session) redirect("/estudiante/login");
 
@@ -57,7 +62,7 @@ export default async function ConversacionalPerformancePage({
         href="/estudiante/record/conversacional"
         className="inline-block text-sm font-semibold text-[var(--primary)] hover:underline"
       >
-        ← Volver al record conversacional
+        {t("sweep.backConversationalRecord")}
       </Link>
 
       <Card>
@@ -70,7 +75,7 @@ export default async function ConversacionalPerformancePage({
         <p className="mt-1 text-sm text-slate-600">
           {performance.classNumber ? `Class ${performance.classNumber}: ` : ""}
           {performance.topic} ·{" "}
-          {new Date(performance.sessionDate).toLocaleDateString("es-VE")}
+          {new Date(performance.sessionDate).toLocaleDateString(dateLocale)}
         </p>
 
         <div className="mt-6 space-y-4">

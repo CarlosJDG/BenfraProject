@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { DirectorInformeHub } from "@/components/director/DirectorInformeHub";
 import { getReportStudentSummary } from "@/lib/report-student-summary";
 import { getProfileAuthEmail } from "@/lib/auth-emails";
+import { getT } from "@/lib/i18n/get-t";
 import { createClient } from "@/lib/supabase/server";
 
 export default async function DirectorInformePage({
@@ -14,6 +15,7 @@ export default async function DirectorInformePage({
 }) {
   const { id } = await params;
   const { desde } = await searchParams;
+  const t = await getT();
   const supabase = await createClient();
   const {
     data: { user },
@@ -62,7 +64,7 @@ export default async function DirectorInformePage({
       : "/director";
 
   return (
-    <Suspense fallback={<p className="p-6 text-slate-500">Cargando informe…</p>}>
+    <Suspense fallback={<p className="p-6 text-slate-500">{t("sweep.loadingReport")}</p>}>
       <DirectorInformeHub
         reportId={report.id}
         courseId={report.course_id}

@@ -2,6 +2,7 @@
 
 import { createClient } from "@/lib/supabase/server";
 import { getAppUrl } from "@/lib/app-url";
+import { getT } from "@/lib/i18n/get-t";
 
 export type StaffLoginState = { error: string } | { success: string } | null;
 
@@ -9,17 +10,18 @@ export async function requestStaffPasswordReset(
   _prev: StaffLoginState,
   formData: FormData
 ): Promise<StaffLoginState> {
+  const t = await getT();
   const role = formData.get("role");
   const email = String(formData.get("email") ?? "")
     .trim()
     .toLowerCase();
 
   if (role !== "director" && role !== "teacher") {
-    return { error: "Portal no válido." };
+    return { error: t("sweep.portalInvalid") };
   }
 
   if (!email) {
-    return { error: "Ingresa tu correo electrónico." };
+    return { error: t("sweep.enterEmail") };
   }
 
   const supabase = await createClient();
@@ -28,11 +30,10 @@ export async function requestStaffPasswordReset(
   const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo });
 
   if (error) {
-    return { error: "No se pudo enviar el correo. Verifica el email e intenta de nuevo." };
+    return { error: t("sweep.resetEmailFail") };
   }
 
   return {
-    success:
-      "Si ese correo está registrado, recibirás un enlace para restablecer tu contraseña. Revisa bandeja y spam.",
+    success: t("sweep.resetEmailSent"),
   };
 }

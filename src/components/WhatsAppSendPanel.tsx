@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useLanguage } from "@/components/i18n/LanguageProvider";
 import { PDF_LINKS } from "@/lib/pdf-links";
 import { friendlyDbError } from "@/lib/db-errors";
 import { programGroupLabel } from "@/lib/program-groups";
@@ -35,6 +36,7 @@ export function WhatsAppSendPanel({
   reportSubmitted?: boolean;
   onPhoneMissing?: () => void;
 }) {
+  const { t } = useLanguage();
   const [busy, setBusy] = useState<"feedback" | "pdf" | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -43,7 +45,7 @@ export function WhatsAppSendPanel({
 
   function openWhatsApp(message: string) {
     if (!phone) {
-      setError("Registra el WhatsApp del profesor antes de enviar.");
+      setError(t("sweep.registerTeacherWa"));
       onPhoneMissing?.();
       return;
     }
@@ -52,7 +54,7 @@ export function WhatsAppSendPanel({
 
   async function sendFeedbackWhatsApp() {
     if (!feedback?.trim() || !feedbackSent) {
-      setError("Primero envía la retroalimentación al profesor desde el formulario.");
+      setError(t("sweep.waFeedbackFirst"));
       return;
     }
     setBusy("feedback");
@@ -67,7 +69,7 @@ export function WhatsAppSendPanel({
       });
       openWhatsApp(message);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "No se pudo abrir WhatsApp.");
+      setError(e instanceof Error ? e.message : t("sweep.openWaError"));
     } finally {
       setBusy(null);
     }
@@ -75,11 +77,11 @@ export function WhatsAppSendPanel({
 
   async function sendInformePdfWhatsApp() {
     if (!reportSubmitted) {
-      setError("El informe debe estar enviado por el profesor.");
+      setError(t("sweep.reportMustBeSubmittedShort"));
       return;
     }
     if (!phone) {
-      setError("Registra el WhatsApp del profesor antes de enviar.");
+      setError(t("sweep.registerTeacherWa"));
       onPhoneMissing?.();
       return;
     }
@@ -91,7 +93,7 @@ export function WhatsAppSendPanel({
       const res = await fetch(`/api/reports/${reportId}/share`, { method: "POST" });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        throw new Error(friendlyDbError(data.error ?? "No se pudo generar el enlace del PDF."));
+        throw new Error(friendlyDbError(data.error ?? t("sweep.shareLinkError")));
       }
 
       const pdfRes = await fetch(PDF_LINKS.report(reportId));
@@ -106,7 +108,7 @@ export function WhatsAppSendPanel({
         if (typeof navigator !== "undefined" && navigator.canShare?.({ files: [file] })) {
           await navigator.share({
             files: [file],
-            title: "Informe de nivel — Benjamin Franklin",
+            title: t("sweep.levelReportShareTitle"),
             text: buildInformePdfWhatsAppMessage({
               teacherName,
               groupLabel,
@@ -130,9 +132,9 @@ export function WhatsAppSendPanel({
       openWhatsApp(message);
     } catch (e) {
       if (e instanceof Error && e.name === "AbortError") {
-        /* usuario canceló share */
+        /* user cancelled share */
       } else {
-        setError(e instanceof Error ? e.message : "No se pudo enviar por WhatsApp.");
+        setError(e instanceof Error ? e.message : t("sweep.waSendError"));
       }
     } finally {
       setBusy(null);
@@ -141,23 +143,16 @@ export function WhatsAppSendPanel({
 
   return (
     <Card className="border-emerald-200 bg-emerald-50/50">
-      <h3 className="text-sm font-bold text-[var(--primary-dark)]">Enviar por WhatsApp</h3>
-      <p className="mt-1 text-sm text-slate-600">
-        Dos mensajes separados: uno con la <strong>retroalimentación</strong> y otro con el{" "}
-        <strong>informe PDF</strong>.
-      </p>
+      <h3 className="text-sm font-bold text-[var(--primary-dark)]">{t("sweep.sendByWhatsApp")}</h3>
+      <p className="mt-1 text-sm text-slate-600">{t("sweep.waTwoMessages")}</p>
 
       {!phone ? (
-        <Alert variant="info">
-          Falta el número de WhatsApp del profesor. Regístralo abajo o en su perfil en Profesores.
-        </Alert>
+        <Alert variant="info">{t("sweep.waMissingTeacher")}</Alert>
       ) : (
-        <p className="mt-2 text-xs text-slate-500">WhatsApp: +{phone}</p>
+        <p className="mt-2 text-xs text-slate-500">{t("sweep.waNumberLine", { phone })}</p>
       )}
 
-      {error ? (
-        <p className="mt-2 text-sm text-red-600">{error}</p>
-      ) : null}
+      {error ? <p className="mt-2 text-sm text-red-600">{error}</p> : null}
 
       <div className="mt-4 flex flex-wrap gap-2">
         <Button
@@ -167,7 +162,7 @@ export function WhatsAppSendPanel({
           onClick={() => void sendFeedbackWhatsApp()}
           className="border-emerald-300 bg-white hover:bg-emerald-50"
         >
-          {busy === "feedback" ? "Abriendo…" : "1. Retroalimentación por WhatsApp"}
+          {busy === "feedback" ? t("sweep.opening") : t("sweep.waFeedbackBtn")}
         </Button>
         <Button
           type="button"
@@ -176,7 +171,7 @@ export function WhatsAppSendPanel({
           onClick={() => void sendInformePdfWhatsApp()}
           className="border-emerald-300 bg-white hover:bg-emerald-50"
         >
-          {busy === "pdf" ? "Preparando PDF…" : "2. Informe PDF por WhatsApp"}
+          {busy === "pdf" ? t("common.preparingPdf") : t("sweep.waPdfBtn")}
         </Button>
       </div>
     </Card>

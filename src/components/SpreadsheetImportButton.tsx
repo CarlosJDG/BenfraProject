@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { useLanguage } from "@/components/i18n/LanguageProvider";
 import { Modal } from "@/components/Modal";
 import { Button } from "@/components/ui";
 import { parseSpreadsheetFile, pick } from "@/lib/spreadsheet-parse";
@@ -33,6 +34,7 @@ export function SpreadsheetImportButton({
   mapRows,
   onSuccess,
 }: SpreadsheetImportButtonProps) {
+  const { t } = useLanguage();
   const inputRef = useRef<HTMLInputElement>(null);
   const router = useRouter();
   const [busy, setBusy] = useState(false);
@@ -99,24 +101,24 @@ export function SpreadsheetImportButton({
         disabled={busy}
         onClick={() => inputRef.current?.click()}
       >
-        {busy ? "Importando…" : label}
+        {busy ? t("sweep.importing") : label}
       </Button>
       <a
         href={templateHref}
         download={templateDownloadName}
         className="inline-flex items-center justify-center rounded-xl border-2 border-[var(--primary)]/25 bg-white px-4 py-2.5 text-sm font-semibold text-[var(--primary)] transition-all hover:bg-[var(--primary)]/5"
       >
-        Plantilla Excel
+        {t("sweep.excelTemplate")}
       </a>
 
       <Modal
         open={showResult}
         onClose={() => setShowResult(false)}
-        title="Resultado de importación"
+        title={t("sweep.importResult")}
         size="md"
         footer={
           <Button type="button" onClick={() => setShowResult(false)}>
-            Cerrar
+            {t("common.close")}
           </Button>
         }
       >
@@ -124,18 +126,17 @@ export function SpreadsheetImportButton({
         {result ? (
           <div className="space-y-3 text-sm">
             <p className="font-medium text-emerald-700">
-              {result.created} registro{result.created === 1 ? "" : "s"} importado
-              {result.created === 1 ? "" : "s"} correctamente.
+              {t("sweep.importedOk", { n: result.created })}
             </p>
             {result.errors.length > 0 ? (
               <div>
                 <p className="font-medium text-amber-700">
-                  {result.errors.length} fila{result.errors.length === 1 ? "" : "s"} con error:
+                  {t("sweep.importRowErrors", { n: result.errors.length })}
                 </p>
                 <ul className="mt-1 max-h-48 list-inside list-disc overflow-y-auto text-slate-700">
                   {result.errors.map((e) => (
                     <li key={`${e.row}-${e.message}`}>
-                      Fila {e.row}: {e.message}
+                      {t("sweep.importRow", { row: e.row, message: e.message })}
                     </li>
                   ))}
                 </ul>
@@ -143,7 +144,7 @@ export function SpreadsheetImportButton({
             ) : null}
             {result.credentials && result.credentials.length > 0 ? (
               <div>
-                <p className="font-medium text-slate-700">Contraseñas generadas:</p>
+                <p className="font-medium text-slate-700">{t("sweep.generatedPasswords")}</p>
                 <ul className="mt-1 max-h-48 overflow-y-auto rounded-lg border border-slate-200 bg-slate-50 p-2 text-xs text-slate-600">
                   {result.credentials.map((c) => (
                     <li key={c.email}>

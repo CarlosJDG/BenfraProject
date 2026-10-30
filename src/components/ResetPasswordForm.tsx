@@ -4,11 +4,13 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { BrandMotionLogo } from "@/components/BrandMotionLogo";
+import { useLanguage } from "@/components/i18n/LanguageProvider";
 import { createClient } from "@/lib/supabase/client";
 
 export function ResetPasswordForm() {
   const router = useRouter();
   const supabase = createClient();
+  const { t } = useLanguage();
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -19,18 +21,18 @@ export function ResetPasswordForm() {
     setError(null);
 
     if (password.length < 8) {
-      setError("La contraseña debe tener al menos 8 caracteres.");
+      setError(t("sweep.passwordTooShort"));
       return;
     }
     if (password !== confirm) {
-      setError("Las contraseñas no coinciden.");
+      setError(t("sweep.passwordMismatch"));
       return;
     }
 
     setLoading(true);
     const { error: updateError } = await supabase.auth.updateUser({ password });
     if (updateError) {
-      setError("No se pudo actualizar la contraseña. Solicita un enlace nuevo.");
+      setError(t("sweep.passwordUpdateError"));
       setLoading(false);
       return;
     }
@@ -68,12 +70,16 @@ export function ResetPasswordForm() {
       <div className="relative w-full max-w-md animate-page-in rounded-3xl border border-white/20 bg-white/95 p-8 shadow-[var(--shadow-modal)] backdrop-blur-sm">
         <div className="mb-8 flex flex-col items-center text-center">
           <BrandMotionLogo size={176} className="mb-5" />
-          <h1 className="text-xl font-bold text-[var(--primary-dark)]">Nueva contraseña</h1>
+          <h1 className="text-xl font-bold text-[var(--primary-dark)]">
+            {t("sweep.newPasswordTitle")}
+          </h1>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="mb-1.5 block text-sm font-medium text-slate-700">Contraseña nueva</label>
+            <label className="mb-1.5 block text-sm font-medium text-slate-700">
+              {t("sweep.newPassword")}
+            </label>
             <input
               type="password"
               required
@@ -85,7 +91,9 @@ export function ResetPasswordForm() {
             />
           </div>
           <div>
-            <label className="mb-1.5 block text-sm font-medium text-slate-700">Confirmar contraseña</label>
+            <label className="mb-1.5 block text-sm font-medium text-slate-700">
+              {t("sweep.confirmPassword")}
+            </label>
             <input
               type="password"
               required
@@ -106,7 +114,7 @@ export function ResetPasswordForm() {
             disabled={loading}
             className="w-full rounded-xl bg-[var(--primary)] py-3 font-semibold text-white shadow-md transition hover:bg-[var(--primary-light)] disabled:opacity-50"
           >
-            {loading ? "Guardando…" : "Guardar contraseña"}
+            {loading ? t("common.saving") : t("sweep.savePassword")}
           </button>
         </form>
 
@@ -114,7 +122,7 @@ export function ResetPasswordForm() {
           href="/"
           className="mt-6 block text-center text-sm font-medium text-slate-500 hover:text-[var(--primary)]"
         >
-          ← Volver al inicio
+          {t("sweep.backHome")}
         </Link>
       </div>
     </main>

@@ -31,12 +31,12 @@ export function DirectorWhatsAppEditor({
     const data = await res.json();
 
     if (!res.ok) {
-      setError(data.error ?? "No se pudo guardar.");
+      setError(data.error ?? t("sweep.saveError"));
       setLoading(false);
       return;
     }
 
-    setMessage("WhatsApp del director guardado. Recibirás avisos cuando un profesor envíe un informe.");
+    setMessage(t("sweep.waDirectorSaved"));
     setLoading(false);
     router.refresh();
   }

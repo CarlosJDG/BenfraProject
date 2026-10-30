@@ -1,4 +1,7 @@
+"use client";
+
 import Link from "next/link";
+import { useLanguage } from "@/components/i18n/LanguageProvider";
 import { PDF_LINKS } from "@/lib/pdf-links";
 import { programGroupLabel } from "@/lib/program-groups";
 
@@ -12,11 +15,12 @@ type Course = {
 };
 
 export function GrupoCards({ courses }: { courses: Course[] }) {
+  const { t } = useLanguage();
   if (!courses.length) {
     return (
       <div className="rounded-2xl border border-dashed border-slate-300 bg-white/80 p-8 text-center">
         <p className="text-4xl">📚</p>
-        <p className="mt-3 font-semibold text-slate-700">Sin grupos asignados</p>
+        <p className="mt-3 font-semibold text-slate-700">{t("teacher.noGroups")}</p>
         <p className="mt-1 text-sm text-slate-500">
           El director debe crear tu curso y registrar estudiantes.
         </p>
@@ -64,7 +68,7 @@ export function GrupoCards({ courses }: { courses: Course[] }) {
                   download
                   className="inline-flex flex-1 items-center justify-center rounded-xl border border-[var(--border)] bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50"
                 >
-                  Plantilla PDF
+                  {t("group.downloadTemplate")}
                 </a>
                 <Link
                   href={`/profesor/informe/nuevo?curso=${course.id}`}
@@ -81,10 +85,10 @@ export function GrupoCards({ courses }: { courses: Course[] }) {
               </>
             ) : (
               <span
-                title="El director debe registrar alumnos primero"
+                title={t("sweep.directorMustRegisterStudents")}
                 className="inline-flex flex-1 cursor-not-allowed items-center justify-center rounded-xl bg-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-500"
               >
-                Sin alumnos aún
+                {t("sweep.noStudentsYet")}
               </span>
             )}
           </div>

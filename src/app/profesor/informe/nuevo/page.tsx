@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { validateCourseForReport } from "@/lib/queries";
+import { getT } from "@/lib/i18n/get-t";
 import ReportForm from "@/components/ReportForm";
 import { BackLink, Card } from "@/components/ui";
 
@@ -11,6 +12,7 @@ export default async function NuevoInformePage({
   searchParams: Promise<{ curso?: string }>;
 }) {
   const { curso } = await searchParams;
+  const t = await getT();
 
   const supabase = await createClient();
   const {
@@ -30,13 +32,14 @@ export default async function NuevoInformePage({
   if (!curso) {
     return (
       <div className="mx-auto max-w-lg space-y-4">
-        <BackLink href="/profesor/grupos" label="Mis grupos" />
+        <BackLink href="/profesor/grupos" label={t("sweep.myGroups")} />
         <Card>
-          <p className="text-sm text-slate-600">
-            Selecciona un grupo desde <strong>Mis grupos</strong> y pulsa «+ Informe».
-          </p>
-          <Link href="/profesor/grupos" className="mt-4 inline-block text-sm font-semibold text-[var(--primary)]">
-            Ir a mis grupos →
+          <p className="text-sm text-slate-600">{t("sweep.selectGroupHint")}</p>
+          <Link
+            href="/profesor/grupos"
+            className="mt-4 inline-block text-sm font-semibold text-[var(--primary)]"
+          >
+            {t("sweep.goMyGroups")}
           </Link>
         </Card>
       </div>
@@ -48,11 +51,14 @@ export default async function NuevoInformePage({
   if (!validation.ok) {
     return (
       <div className="mx-auto max-w-lg space-y-4">
-        <BackLink href="/profesor/grupos" label="Mis grupos" />
+        <BackLink href="/profesor/grupos" label={t("sweep.myGroups")} />
         <Card>
           <p className="text-sm text-red-700">{validation.reason}</p>
-          <Link href="/profesor/alumnos" className="mt-3 inline-block text-sm font-semibold text-[var(--primary)]">
-            Ver mis alumnos →
+          <Link
+            href="/profesor/alumnos"
+            className="mt-3 inline-block text-sm font-semibold text-[var(--primary)]"
+          >
+            {t("sweep.viewMyStudents")}
           </Link>
         </Card>
       </div>

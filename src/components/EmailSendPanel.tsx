@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useLanguage } from "@/components/i18n/LanguageProvider";
 import { Alert, Button, Card } from "@/components/ui";
 
 export function EmailSendPanel({
@@ -18,6 +19,7 @@ export function EmailSendPanel({
   feedbackSent?: boolean;
   reportSubmitted?: boolean;
 }) {
+  const { t } = useLanguage();
   const [busy, setBusy] = useState<"feedback" | "pdf" | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -35,34 +37,29 @@ export function EmailSendPanel({
     const data = await res.json().catch(() => ({}));
 
     if (!res.ok) {
-      setError(data.error ?? "No se pudo enviar el correo.");
+      setError(data.error ?? t("sweep.emailSendError"));
       setBusy(null);
       return;
     }
 
     setMessage(
       kind === "teacher_feedback"
-        ? "Retroalimentación enviada por correo."
-        : "Informe PDF enviado por correo al profesor."
+        ? t("sweep.feedbackEmailSent")
+        : t("sweep.pdfEmailSentTeacher")
     );
     setBusy(null);
   }
 
   return (
     <Card className="border-[var(--primary)]/20 bg-[var(--primary)]/5">
-      <h3 className="text-sm font-bold text-[var(--primary-dark)]">Enviar por correo electrónico</h3>
-      <p className="mt-1 text-sm text-slate-600">
-        Se usa el <strong>correo de acceso</strong> del profesor registrado en su cuenta.
-      </p>
+      <h3 className="text-sm font-bold text-[var(--primary-dark)]">{t("sweep.sendByEmail")}</h3>
+      <p className="mt-1 text-sm text-slate-600">{t("sweep.emailUsesLogin")}</p>
 
       {!teacherEmail ? (
-        <Alert variant="info">
-          Este profesor no tiene correo en su cuenta. Regístralo al crearlo en{" "}
-          <strong>Profesores</strong>.
-        </Alert>
+        <Alert variant="info">{t("sweep.teacherNoEmail")}</Alert>
       ) : (
         <p className="mt-2 text-xs text-slate-500">
-          Correo de {teacherName}: {teacherEmail}
+          {t("sweep.emailOf", { name: teacherName, email: teacherEmail })}
         </p>
       )}
 
@@ -76,7 +73,7 @@ export function EmailSendPanel({
           disabled={!feedbackSent || !feedback?.trim() || !teacherEmail || busy !== null}
           onClick={() => void send("teacher_feedback")}
         >
-          {busy === "feedback" ? "Enviando…" : "1. Retroalimentación por correo"}
+          {busy === "feedback" ? t("sweep.sending") : t("sweep.emailFeedbackBtn")}
         </Button>
         <Button
           type="button"
@@ -84,7 +81,7 @@ export function EmailSendPanel({
           disabled={!reportSubmitted || !teacherEmail || busy !== null}
           onClick={() => void send("teacher_informe_pdf")}
         >
-          {busy === "pdf" ? "Enviando…" : "2. Informe PDF por correo"}
+          {busy === "pdf" ? t("sweep.sending") : t("sweep.emailPdfBtn")}
         </Button>
       </div>
     </Card>
