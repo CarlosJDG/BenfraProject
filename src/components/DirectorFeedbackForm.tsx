@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { useLanguage } from "@/components/i18n/LanguageProvider";
 import { programGroupLabel } from "@/lib/program-groups";
 import { Alert, BackLink, Button, Card } from "@/components/ui";
 
@@ -29,6 +30,7 @@ export function DirectorFeedbackForm({
   embedded?: boolean;
 }) {
   const router = useRouter();
+  const { t } = useLanguage();
   const [feedback, setFeedback] = useState(initialFeedback);
   const [sentAt, setSentAt] = useState(initialSentAt);
   const [busy, setBusy] = useState(false);
@@ -56,7 +58,7 @@ export function DirectorFeedbackForm({
     if (send && data.sent_at) {
       setSentAt(data.sent_at);
     }
-    setSuccess(data.message ?? (send ? "Enviado al profesor." : "Borrador guardado."));
+    setSuccess(data.message ?? (send ? t("feedback.sentToTeacher") : t("feedback.draftSaved")));
     setBusy(false);
     router.refresh();
   }
@@ -65,7 +67,7 @@ export function DirectorFeedbackForm({
 
   return (
     <div className={embedded ? "space-y-4" : "mx-auto max-w-2xl space-y-6"}>
-      {!embedded ? <BackLink href={backHref} label="Volver" /> : null}
+      {!embedded ? <BackLink href={backHref} label={t("common.back")} /> : null}
 
       {!embedded ? (
         <div>

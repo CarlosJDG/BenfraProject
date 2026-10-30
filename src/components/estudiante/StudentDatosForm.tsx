@@ -2,7 +2,9 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { useLanguage } from "@/components/i18n/LanguageProvider";
 import { Button, Card } from "@/components/ui";
+
 export function StudentDatosForm({
   initialPhone,
   initialEmail,
@@ -11,6 +13,7 @@ export function StudentDatosForm({
   initialEmail: string;
 }) {
   const router = useRouter();
+  const { t } = useLanguage();
   const [phoneWhatsapp, setPhoneWhatsapp] = useState(initialPhone);
   const [email, setEmail] = useState(initialEmail);
   const [loading, setLoading] = useState(false);
@@ -31,27 +34,25 @@ export function StudentDatosForm({
 
     if (!res.ok) {
       const data = await res.json();
-      setError(data.error ?? "No se pudieron guardar los datos.");
+      setError(data.error ?? t("studentData.saveError"));
       setLoading(false);
       return;
     }
 
-    setMessage("Datos actualizados correctamente.");
+    setMessage(t("studentData.saved"));
     setLoading(false);
     router.refresh();
   }
 
   return (
     <Card>
-      <h2 className="font-semibold text-[var(--primary-dark)]">Mis datos de contacto</h2>
-      <p className="mt-1 text-sm text-slate-600">
-        Actualiza tu WhatsApp y correo para recibir resultados y avisos de la academia.
-      </p>
+      <h2 className="font-semibold text-[var(--primary-dark)]">{t("studentData.title")}</h2>
+      <p className="mt-1 text-sm text-slate-600">{t("studentData.hint")}</p>
 
       <form onSubmit={handleSubmit} className="mt-5 space-y-4">
         <div>
           <label className="mb-1.5 block text-sm font-medium text-slate-700">
-            Teléfono / WhatsApp
+            {t("table.phone")}
           </label>
           <input
             type="tel"
@@ -64,14 +65,14 @@ export function StudentDatosForm({
         </div>
         <div>
           <label className="mb-1.5 block text-sm font-medium text-slate-700">
-            Correo (opcional)
+            {t("studentData.emailOptional")}
           </label>
           <input
             type="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             className="input-field"
-            placeholder="tu@correo.com"
+            placeholder="you@email.com"
           />
         </div>
 
@@ -87,7 +88,7 @@ export function StudentDatosForm({
         )}
 
         <Button type="submit" disabled={loading}>
-          {loading ? "Guardando…" : "Guardar cambios"}
+          {loading ? t("common.saving") : t("common.saveChanges")}
         </Button>
       </form>
     </Card>

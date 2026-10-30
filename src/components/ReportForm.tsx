@@ -150,7 +150,7 @@ export default function ReportForm({
           .eq("id", reportId)
           .single();
         if (!rep) {
-          setError("Informe no encontrado.");
+          setError(t("report.notFound"));
           setLoading(false);
           return;
         }
@@ -185,7 +185,7 @@ export default function ReportForm({
       }
 
       if (!currentCourseId) {
-        setError("Curso no especificado.");
+        setError(t("report.courseMissing"));
         setLoading(false);
         return;
       }
@@ -197,14 +197,14 @@ export default function ReportForm({
         .single();
 
       if (!courseData) {
-        setError("Grupo no encontrado.");
+        setError(t("report.groupNotFound"));
         setLoading(false);
         return;
       }
 
       if (!directorMode) {
         if (courseData.teacher_id !== user.id) {
-          setError("Este informe no pertenece a uno de tus grupos.");
+          setError(t("report.notYours"));
           setLoading(false);
           return;
         }
@@ -228,7 +228,7 @@ export default function ReportForm({
       if (!reportId) {
         if (!studentList?.length) {
           setError(
-            "Este grupo no tiene alumnos registrados. El director debe agregarlos en Grupos y alumnos."
+            t("report.noStudentsDirector")
           );
           setLoading(false);
           return;
@@ -401,7 +401,7 @@ export default function ReportForm({
     }
 
     setSaving(false);
-    if (showAlert) alert(directorMode ? "Cambios guardados." : "Borrador guardado.");
+    if (showAlert) alert(directorMode ? t("report.changesSaved") : t("report.draftSaved"));
     return true;
   }
 

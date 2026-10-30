@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useRef, useState } from "react";
+import { useLanguage } from "@/components/i18n/LanguageProvider";
 import { PDF_LINKS } from "@/lib/pdf-links";
 import { Button, Card } from "@/components/ui";
 
@@ -25,6 +26,7 @@ export function ReportDocumentsPanel({
   initialScan?: ScanInfo;
   backBasePath: "director" | "profesor";
 }) {
+  const { t } = useLanguage();
   const inputRef = useRef<HTMLInputElement>(null);
   const [scan, setScan] = useState<ScanInfo>(
     initialScan ?? { name: null, uploadedAt: null }
@@ -71,7 +73,7 @@ export function ReportDocumentsPanel({
 
   async function handleDelete() {
     if (!reportId || !scan.name) return;
-    if (!confirm("¿Eliminar el PDF escaneado?")) return;
+    if (!confirm(t("docs.deleteScanConfirm"))) return;
 
     setBusy(true);
     setMessage(null);
@@ -104,13 +106,15 @@ export function ReportDocumentsPanel({
       <div className="mt-4 flex flex-wrap gap-2">
         <a href={PDF_LINKS.template(courseId)} download>
           <Button type="button" variant="secondary">
-            Descargar plantilla PDF
+            {t("group.downloadTemplate")}
           </Button>
         </a>
         {reportId ? (
           <a href={PDF_LINKS.report(reportId)} download>
             <Button type="button" variant="secondary">
-              {directorMode ? "Descargar informe PDF" : "Descargar informe / retroalimentación PDF"}
+              {directorMode
+                ? t("docs.downloadReportPdf")
+                : t("docs.downloadReportFeedbackPdf")}
             </Button>
           </a>
         ) : null}

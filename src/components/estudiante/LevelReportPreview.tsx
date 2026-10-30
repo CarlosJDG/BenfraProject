@@ -50,7 +50,9 @@ export function LevelReportPreview({
               {program}
             </p>
             <p className="mt-1 text-center text-sm font-semibold text-slate-800">
-              Nivel {String(displayLevel).padStart(2, "0")}
+              {t("levelReport.levelWord", {
+                n: String(displayLevel).padStart(2, "0"),
+              })}
             </p>
           </div>
           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -102,15 +104,17 @@ export function LevelReportPreview({
         </div>
 
         <p className="mt-4 text-center text-xs leading-relaxed text-slate-600">
-          El índice porcentual expresado por el desempeño del participante está calculado en base a
-          100% siendo esta la ponderación más alta y 70% el mínimo aprobatorio para este nivel.
+          {t("levelReport.pctNote")}
         </p>
         <p className="tagline mt-3 text-center text-sm text-[var(--accent)]">{t("brand.tagline")}</p>
       </div>
 
       {showDownload ? (
         <div className="flex justify-end border-t border-slate-100 px-5 py-4">
-          <StudentPdfDownloadButton reportId={report.reportId} label="Descargar PDF" />
+          <StudentPdfDownloadButton
+            reportId={report.reportId}
+            label={t("levelReport.downloadPdf")}
+          />
         </div>
       ) : null}
     </div>

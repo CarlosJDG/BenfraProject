@@ -1,3 +1,5 @@
+"use client";
+
 import {
   ActionCenter,
   ActionCenterHero,
@@ -7,6 +9,7 @@ import {
   QuickStat,
   QuickStatRow,
 } from "@/components/ActionCenter";
+import { useLanguage } from "@/components/i18n/LanguageProvider";
 
 export function ProfesorInicioView({
   firstName,
@@ -21,53 +24,81 @@ export function ProfesorInicioView({
   enviados: number;
   borradores: number;
 }) {
+  const { t } = useLanguage();
+  const draftSuffix = borradores === 1 ? "" : "s";
+
   return (
     <ActionCenter>
-      <ActionCenterHero eyebrow="Benjamin Franklin · Portal docente" title={`Hola, ${firstName}`}>
+      <ActionCenterHero
+        eyebrow={t("teacherHome.portalEyebrow")}
+        title={t("teacherHome.hello", { name: firstName })}
+      >
         <ActionButtonLink href="/profesor/grupos" variant="accent">
-          + Crear informe de nivel
+          {t("teacherHome.createLevelReport")}
         </ActionButtonLink>
         {borradores > 0 ? (
           <ActionButtonLink href="/profesor/informes" variant="outline">
-            {borradores} borrador{borradores !== 1 ? "es" : ""}
+            {t("teacherHome.draftsCount", { n: borradores, s: draftSuffix })}
           </ActionButtonLink>
         ) : null}
       </ActionCenterHero>
 
       <QuickStatRow>
-        <QuickStat label="Mis grupos" value={grupos} tone="primary" />
-        <QuickStat label="Mis alumnos" value={alumnos} tone="gold" />
-        <QuickStat label="Enviados" value={enviados} tone="success" />
-        <QuickStat label="Borradores" value={borradores} tone="warning" />
+        <QuickStat label={t("teacherHome.myGroups")} value={grupos} tone="primary" />
+        <QuickStat label={t("teacherHome.myStudents")} value={alumnos} tone="gold" />
+        <QuickStat label={t("teacherHome.sent")} value={enviados} tone="success" />
+        <QuickStat label={t("teacherHome.drafts")} value={borradores} tone="warning" />
       </QuickStatRow>
 
-      <ActionCenterSection title="Clases e informes">
+      <ActionCenterSection title={t("teacherHome.classesReports")}>
         <ActionTile
           featured
           href="/profesor/grupos"
           icon="reports"
-          title="Crear informe de nivel"
+          title={t("teacherHome.createLevelReportTile")}
           variant="accent"
-          badge="Principal"
+          badge={t("teacherHome.mainBadge")}
         />
-        <ActionTile href="/profesor/grupos" icon="groups" title="Mis grupos" variant="primary" />
-        <ActionTile href="/profesor/alumnos" icon="users" title="Lista de alumnos" variant="gold" />
+        <ActionTile
+          href="/profesor/grupos"
+          icon="groups"
+          title={t("teacherHome.myGroups")}
+          variant="primary"
+        />
+        <ActionTile
+          href="/profesor/alumnos"
+          icon="users"
+          title={t("teacherHome.studentList")}
+          variant="gold"
+        />
         <ActionTile
           href="/profesor/informes"
           icon="reports"
-          title="Mis informes"
+          title={t("teacherHome.myReports")}
           variant="navy"
-          badge={borradores > 0 ? `${borradores} pendientes` : undefined}
+          badge={
+            borradores > 0
+              ? t("teacherHome.pendingBadge", { n: borradores })
+              : undefined
+          }
         />
-        <ActionTile href="/profesor/conversacional" icon="record" title="Conversacional" variant="neutral" />
+        <ActionTile
+          href="/profesor/conversacional"
+          icon="record"
+          title={t("nav.conversational")}
+          variant="neutral"
+        />
       </ActionCenterSection>
 
       {borradores > 0 && (
         <div className="inicio-tip">
           <p className="text-sm text-amber-900">
             <span className="font-semibold">
-              Tienes {borradores} borrador{borradores !== 1 ? "es" : ""} pendiente
-              {borradores !== 1 ? "s" : ""}
+              {t("teacherHome.draftsTip", {
+                n: borradores,
+                s: draftSuffix,
+                s2: draftSuffix,
+              })}
             </span>
           </p>
         </div>

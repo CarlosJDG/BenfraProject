@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useLanguage } from "@/components/i18n/LanguageProvider";
 import { Button, Card } from "@/components/ui";
 
 export function TeacherWhatsAppEditor({
@@ -12,6 +13,7 @@ export function TeacherWhatsAppEditor({
   teacherName: string;
   initialPhone: string | null;
 }) {
+  const { t } = useLanguage();
   const [phone, setPhone] = useState(initialPhone ?? "");
   const [saved, setSaved] = useState(initialPhone ?? "");
   const [busy, setBusy] = useState(false);
@@ -44,7 +46,7 @@ export function TeacherWhatsAppEditor({
       <h3 className="text-sm font-bold text-[var(--primary-dark)]">WhatsApp de {teacherName}</h3>
       <div className="mt-3 flex flex-wrap items-end gap-2">
         <label className="min-w-[14rem] flex-1 text-sm">
-          <span className="font-medium text-slate-700">Número WhatsApp</span>
+          <span className="font-medium text-slate-700">{t("wa.numberLabel")}</span>
           <input
             type="tel"
             value={phone}
@@ -54,7 +56,7 @@ export function TeacherWhatsAppEditor({
           />
         </label>
         <Button type="button" disabled={busy || phone.trim() === saved} onClick={() => void save()}>
-          {busy ? "Guardando…" : "Guardar"}
+          {busy ? t("common.saving") : t("common.save")}
         </Button>
       </div>
       {message ? <p className="mt-2 text-sm text-slate-600">{message}</p> : null}

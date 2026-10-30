@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { useLanguage } from "@/components/i18n/LanguageProvider";
 import { Alert, Button, Card } from "@/components/ui";
 
 export function DirectorWhatsAppEditor({
@@ -10,6 +11,7 @@ export function DirectorWhatsAppEditor({
   initialPhone: string | null;
 }) {
   const router = useRouter();
+  const { t } = useLanguage();
   const [phone, setPhone] = useState(initialPhone ?? "");
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
@@ -41,13 +43,13 @@ export function DirectorWhatsAppEditor({
 
   return (
     <Card>
-      <h3 className="text-sm font-bold text-[var(--primary-dark)]">Tu WhatsApp (director)</h3>
-      <p className="mt-1 text-sm text-slate-600">
-        Cuando un profesor envíe un informe, se abrirá WhatsApp para avisarte.
-      </p>
+      <h3 className="text-sm font-bold text-[var(--primary-dark)]">{t("director.yourWhatsapp")}</h3>
+      <p className="mt-1 text-sm text-slate-600">{t("wa.directorHint")}</p>
       <form onSubmit={save} className="mt-4 flex flex-wrap items-end gap-3">
         <div className="min-w-[12rem] flex-1">
-          <label className="mb-1 block text-xs font-medium text-slate-600">Número</label>
+          <label className="mb-1 block text-xs font-medium text-slate-600">
+            {t("wa.numberShort")}
+          </label>
           <input
             type="tel"
             value={phone}
@@ -57,7 +59,7 @@ export function DirectorWhatsAppEditor({
           />
         </div>
         <Button type="submit" disabled={loading}>
-          {loading ? "Guardando…" : "Guardar"}
+          {loading ? t("common.saving") : t("common.save")}
         </Button>
       </form>
       {message ? <Alert variant="success">{message}</Alert> : null}

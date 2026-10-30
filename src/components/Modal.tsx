@@ -119,6 +119,7 @@ export function ConfirmDialog({
   onConfirm: () => void;
   onCancel: () => void;
 }) {
+  const { t } = useLanguage();
   if (!open || !options) return null;
 
   return (
@@ -130,14 +131,14 @@ export function ConfirmDialog({
       footer={
         <>
           <Button type="button" variant="secondary" onClick={onCancel}>
-            {options.cancelLabel ?? "Cancelar"}
+            {options.cancelLabel ?? t("common.cancelDefault")}
           </Button>
           <Button
             type="button"
             variant={options.variant === "danger" ? "danger" : "primary"}
             onClick={onConfirm}
           >
-            {options.confirmLabel ?? "Confirmar"}
+            {options.confirmLabel ?? t("common.confirmDefault")}
           </Button>
         </>
       }
