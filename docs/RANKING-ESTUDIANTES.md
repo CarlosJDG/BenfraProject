@@ -20,10 +20,12 @@ Por fila: **nombre completo**, **nivel**, **promedio** (nota de ese nivel).
 
 ## Cálculo
 
-- Por estudiante: se toma la nota del **nivel más alto** registrado (Top 10 **por nivel**, no promedio de todos los niveles).
-- **Nivel mostrado:** si el alumno ya está matriculado en un grupo de nivel superior al de su última nota, se muestra el **nivel del grupo activo** (matrícula), conservando la nota del nivel más alto con score.
-- Orden: **mayor nota de ese nivel** → empate: nivel más alto → nombre.
-- Solo nota **≥ 90 y ≤ 100** (Top 10 / Records). Vista institución: todas las notas 0–100.
+- **Tablero en vivo:** nota del **nivel del grupo activo** que está cursando (no 100% históricos de otros niveles).
+- Grupos **FLOTANTES** no entran al ranking en vivo (Julio 24 nov 2026).
+- Sin nota aún en el nivel del grupo → no aparece.
+- **Historial (meses cerrados):** nota del nivel más alto con score a fin de ese mes.
+- Orden: **mayor nota** → empate: nivel más alto → nombre.
+- Solo nota **≥ 90 y ≤ 100** (Top 10 / Records). Vista institución: todas las notas 0–100 del nivel cursado.
 - Medallas: 1 oro, 2 plata, 3 bronce, 4–10 navy.
 
 ---

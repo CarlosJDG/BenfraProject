@@ -98,8 +98,10 @@ type LevelScore = { level: number; score: number; at?: string };
 type ScoreBucket = {
   fullName: string;
   levelScores: LevelScore[];
-  /** Nivel del grupo activo más alto (matrícula). */
+  /** Nivel del grupo activo (matrícula real, no FLOTANTES). */
   enrolledLevel?: number;
+  /** false = FLOTANTES / sin grupo confiable → no usar esa matrícula para MOH. */
+  enrolledTrusted?: boolean;
   firstNames?: string | null;
   paternalSurname?: string | null;
   maternalSurname?: string | null;
@@ -118,35 +120,43 @@ function displayName(bucket: ScoreBucket): string {
   return composed || bucket.fullName;
 }
 
+function isFlotanteSchedule(schedule: string | null | undefined): boolean {
+  return /flotante/i.test(schedule ?? "");
+}
+
 /**
- * Julio: Top 10 por nivel (nota del nivel más alto con score),
- * no promedio de todos los niveles.
- * Si el alumno ya avanzó de grupo, el nivel mostrado es el de matrícula
- * (aunque la última nota enviada sea del nivel anterior).
+ * Medal of Honor (Julio 24 nov 2026):
+ * Solo la nota del nivel que está cursando ahora (grupo activo real).
+ * FLOTANTES no entran al tablero en vivo (contaminaban con 100% de nivel 1).
+ * Historial (sin matrícula aplicada): nivel más alto con score.
  */
 function pickLevelRanking(
   bucket: ScoreBucket
 ): { levelNumber: number; averagePercent: number } | null {
   if (!bucket.levelScores.length) return null;
+
+  const enrolled = bucket.enrolledLevel;
+  const trusted = bucket.enrolledTrusted === true && enrolled != null && enrolled >= 1;
+
+  if (trusted) {
+    const atEnrolled = bucket.levelScores.find((s) => s.level === enrolled);
+    if (!atEnrolled) return null;
+    return {
+      levelNumber: enrolled,
+      averagePercent: Math.round(atEnrolled.score * 10) / 10,
+    };
+  }
+
+  // Matrícula solo FLOTANTES → fuera del ranking en vivo
+  if (bucket.enrolledTrusted === false) return null;
+
+  // Historial / sin fila de matrícula: nivel más alto con score
   const best = bucket.levelScores.reduce((a, b) => {
     if (b.level !== a.level) return b.level > a.level ? b : a;
     return b.score > a.score ? b : a;
   });
-  const enrolled = bucket.enrolledLevel;
-  const atEnrolled =
-    enrolled && enrolled >= 1
-      ? bucket.levelScores.find((s) => s.level === enrolled)
-      : undefined;
-  if (atEnrolled) {
-    return {
-      levelNumber: enrolled!,
-      averagePercent: Math.round(atEnrolled.score * 10) / 10,
-    };
-  }
-  const levelNumber =
-    enrolled && enrolled > best.level ? enrolled : best.level;
   return {
-    levelNumber,
+    levelNumber: best.level,
     averagePercent: Math.round(best.score * 10) / 10,
   };
 }
@@ -248,18 +258,23 @@ async function loadNameMaps(admin: SupabaseClient) {
   return byCi;
 }
 
-/** Nivel de grupo activo más alto por CI (matrícula en courses). */
+type EnrollmentInfo = { level: number; trusted: boolean };
+
+/**
+ * Matrícula activa por CI. FLOTANTES no cuenta como nivel “cursando”
+ * (Julio: contaminaban el Top 10 con 100% de nivel 1 fantasma).
+ */
 async function loadEnrolledLevels(
   admin: SupabaseClient
-): Promise<Map<string, number>> {
-  const map = new Map<string, number>();
+): Promise<Map<string, EnrollmentInfo>> {
+  const map = new Map<string, EnrollmentInfo>();
   const pageSize = 500;
   let from = 0;
 
   for (;;) {
     const { data, error } = await admin
       .from("students")
-      .select("ci, courses!inner(level_number, is_active)")
+      .select("ci, courses!inner(level_number, is_active, schedule_time)")
       .range(from, from + pageSize - 1);
 
     if (error || !data?.length) break;
@@ -268,15 +283,31 @@ async function loadEnrolledLevels(
       const ci = normalizeDocumentId((row.ci as string | null) ?? "");
       if (!ci) continue;
       const courseRaw = row.courses as
-        | { level_number: number; is_active: boolean }
-        | { level_number: number; is_active: boolean }[]
+        | { level_number: number; is_active: boolean; schedule_time: string | null }
+        | {
+            level_number: number;
+            is_active: boolean;
+            schedule_time: string | null;
+          }[]
         | null;
       const course = Array.isArray(courseRaw) ? courseRaw[0] : courseRaw;
       if (!course || course.is_active === false) continue;
       const level = Number(course.level_number);
       if (!Number.isFinite(level) || level < 1) continue;
-      const prev = map.get(ci) ?? 0;
-      if (level > prev) map.set(ci, level);
+      const trusted = !isFlotanteSchedule(course.schedule_time);
+      const prev = map.get(ci);
+      if (!prev) {
+        map.set(ci, { level, trusted });
+        continue;
+      }
+      // Preferir siempre un grupo real sobre FLOTANTES
+      if (trusted && !prev.trusted) {
+        map.set(ci, { level, trusted });
+        continue;
+      }
+      if (trusted === prev.trusted && level > prev.level) {
+        map.set(ci, { level, trusted });
+      }
     }
 
     if (data.length < pageSize) break;
@@ -288,12 +319,13 @@ async function loadEnrolledLevels(
 
 function applyEnrolledLevels(
   byCi: Map<string, ScoreBucket>,
-  enrolled: Map<string, number>
+  enrolled: Map<string, EnrollmentInfo>
 ) {
-  for (const [ci, level] of enrolled) {
+  for (const [ci, info] of enrolled) {
     const bucket = byCi.get(ci);
     if (!bucket) continue;
-    bucket.enrolledLevel = level;
+    bucket.enrolledLevel = info.level;
+    bucket.enrolledTrusted = info.trusted;
   }
 }
 
