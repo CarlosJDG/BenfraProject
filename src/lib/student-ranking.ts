@@ -4,8 +4,8 @@ import { normalizeDocumentId } from "@/lib/identity";
 
 export const RANKING_MIN_AVERAGE = 90;
 export const RANKING_TOP_N = 10;
-/** Bloques de paginación para Medal of Honor institucional (director). */
-export const INSTITUTION_PAGE_SIZE = 30;
+/** Bloques de paginación para Medal of Honor institucional (director). Julio nov 2026: de 5 en 5. */
+export const INSTITUTION_PAGE_SIZE = 5;
 /** Zona horaria de publicación (medianoche día 1). */
 export const RANKING_TIMEZONE = "America/Caracas";
 
@@ -75,8 +75,8 @@ export function toCaracasYearMonth(date: Date | string): string {
 }
 
 /**
- * Periodo publicado: siempre el mes calendario anterior (en Caracas).
- * Ej. 28 oct 2026 → 2026-09; 1 nov 2026 00:00 → 2026-10.
+ * Mes cerrado (historial / cron día 1): mes calendario anterior en Caracas.
+ * Ej. 24 nov 2026 → 2026-10.
  */
 export function getPublishedYearMonth(date = new Date()): string {
   const { year, month } = getCaracasYearMonth(date);
@@ -84,11 +84,22 @@ export function getPublishedYearMonth(date = new Date()): string {
   return `${year}-${padMonth(month - 1)}`;
 }
 
+/**
+ * Medal of Honor en vivo: mes Caracas actual (ej. 24 nov → November 2026).
+ * Julio nov 2026: el tablero debe reflejar el mes en curso, no el anterior.
+ */
+export function getLiveYearMonth(date = new Date()): string {
+  const { year, month } = getCaracasYearMonth(date);
+  return `${year}-${padMonth(month)}`;
+}
+
 type LevelScore = { level: number; score: number; at?: string };
 
 type ScoreBucket = {
   fullName: string;
   levelScores: LevelScore[];
+  /** Nivel del grupo activo más alto (matrícula). */
+  enrolledLevel?: number;
   firstNames?: string | null;
   paternalSurname?: string | null;
   maternalSurname?: string | null;
@@ -110,6 +121,8 @@ function displayName(bucket: ScoreBucket): string {
 /**
  * Julio: Top 10 por nivel (nota del nivel más alto con score),
  * no promedio de todos los niveles.
+ * Si el alumno ya avanzó de grupo, el nivel mostrado es el de matrícula
+ * (aunque la última nota enviada sea del nivel anterior).
  */
 function pickLevelRanking(
   bucket: ScoreBucket
@@ -119,8 +132,21 @@ function pickLevelRanking(
     if (b.level !== a.level) return b.level > a.level ? b : a;
     return b.score > a.score ? b : a;
   });
+  const enrolled = bucket.enrolledLevel;
+  const atEnrolled =
+    enrolled && enrolled >= 1
+      ? bucket.levelScores.find((s) => s.level === enrolled)
+      : undefined;
+  if (atEnrolled) {
+    return {
+      levelNumber: enrolled!,
+      averagePercent: Math.round(atEnrolled.score * 10) / 10,
+    };
+  }
+  const levelNumber =
+    enrolled && enrolled > best.level ? enrolled : best.level;
   return {
-    levelNumber: best.level,
+    levelNumber,
     averagePercent: Math.round(best.score * 10) / 10,
   };
 }
@@ -188,14 +214,63 @@ async function loadNameMaps(admin: SupabaseClient) {
   return byCi;
 }
 
-/** Snapshot actual (récord académico) — para el mes publicado vigente. */
+/** Nivel de grupo activo más alto por CI (matrícula en courses). */
+async function loadEnrolledLevels(
+  admin: SupabaseClient
+): Promise<Map<string, number>> {
+  const map = new Map<string, number>();
+  const pageSize = 500;
+  let from = 0;
+
+  for (;;) {
+    const { data, error } = await admin
+      .from("students")
+      .select("ci, courses!inner(level_number, is_active)")
+      .range(from, from + pageSize - 1);
+
+    if (error || !data?.length) break;
+
+    for (const row of data) {
+      const ci = normalizeDocumentId((row.ci as string | null) ?? "");
+      if (!ci) continue;
+      const courseRaw = row.courses as
+        | { level_number: number; is_active: boolean }
+        | { level_number: number; is_active: boolean }[]
+        | null;
+      const course = Array.isArray(courseRaw) ? courseRaw[0] : courseRaw;
+      if (!course || course.is_active === false) continue;
+      const level = Number(course.level_number);
+      if (!Number.isFinite(level) || level < 1) continue;
+      const prev = map.get(ci) ?? 0;
+      if (level > prev) map.set(ci, level);
+    }
+
+    if (data.length < pageSize) break;
+    from += pageSize;
+  }
+
+  return map;
+}
+
+function applyEnrolledLevels(
+  byCi: Map<string, ScoreBucket>,
+  enrolled: Map<string, number>
+) {
+  for (const [ci, level] of enrolled) {
+    const bucket = byCi.get(ci);
+    if (!bucket) continue;
+    bucket.enrolledLevel = level;
+  }
+}
+
+/** Snapshot actual (récord académico + nivel de matrícula) — mes en curso. */
 export async function computeStudentAverages(
   admin: SupabaseClient
 ): Promise<StudentAverageRow[]> {
   const byCi = await loadNameMaps(admin);
   const { data: scores } = await admin
     .from("student_level_scores")
-    .select("ci_normalized, score_percent, level_number, display_level")
+    .select("ci_normalized, score_percent, level_number, display_level, updated_at, created_at")
     .not("score_percent", "is", null);
 
   for (const row of scores ?? []) {
@@ -205,14 +280,27 @@ export async function computeStudentAverages(
     if (!Number.isFinite(pct)) continue;
     const level = Number(row.level_number ?? row.display_level);
     if (!Number.isFinite(level) || level < 1) continue;
+    const at =
+      (row.updated_at as string | null) || (row.created_at as string | null) || undefined;
     const bucket = byCi.get(ci) ?? emptyBucket(ci);
-    bucket.levelScores.push({
+    const existingIdx = bucket.levelScores.findIndex((s) => s.level === level);
+    const next = {
       level,
       score: Math.max(0, Math.min(100, pct)),
-    });
+      at,
+    };
+    if (existingIdx >= 0) {
+      const prev = bucket.levelScores[existingIdx];
+      if (!prev.at || !at || at >= prev.at) {
+        bucket.levelScores[existingIdx] = next;
+      }
+    } else {
+      bucket.levelScores.push(next);
+    }
     byCi.set(ci, bucket);
   }
 
+  applyEnrolledLevels(byCi, await loadEnrolledLevels(admin));
   return rowsFromBuckets(byCi);
 }
 
@@ -452,7 +540,7 @@ export async function getInstitutionMedalOfHonor(
   admin: SupabaseClient,
   now = new Date()
 ): Promise<RankingPeriodView> {
-  const yearMonth = getPublishedYearMonth(now);
+  const yearMonth = getLiveYearMonth(now);
   const averages = await computeStudentAverages(admin);
   return {
     yearMonth,
@@ -534,16 +622,18 @@ export async function publishRankingPeriodFromReports(
 
 /**
  * Reconstruye TODO el historial (borra snapshots previos y regenera Top 10).
+ * Meses cerrados ≤ mes anterior; mes en curso = snapshot en vivo.
  */
 export async function ensureRankingHistoryBackfill(
   admin: SupabaseClient,
   now = new Date()
 ): Promise<string[]> {
-  const published = getPublishedYearMonth(now);
+  const locked = getPublishedYearMonth(now);
+  const live = getLiveYearMonth(now);
   const submitted = await loadSubmittedScoreRows(admin);
   const currentAverages = await computeStudentAverages(admin);
   const months = [...new Set(submitted.map((r) => r.yearMonth))]
-    .filter((ym) => ym <= published)
+    .filter((ym) => ym <= locked)
     .sort();
 
   // Limpia snapshots viejos (Top 5) — cascade borra entries
@@ -567,9 +657,9 @@ export async function ensureRankingHistoryBackfill(
     if (view) built.push(ym);
   }
 
-  // Mes vigente: récord académico actual (Top 10)
-  await publishRankingPeriod(admin, published, currentAverages);
-  if (!built.includes(published)) built.push(published);
+  // Mes en curso: récord + informes + matrícula (Top 10 en vivo)
+  await publishRankingPeriod(admin, live, currentAverages);
+  if (!built.includes(live)) built.push(live);
 
   return built;
 }
@@ -606,13 +696,13 @@ async function loadPeriod(
 }
 
 /**
- * Ranking del mes publicado (mes anterior en Caracas).
+ * Ranking en vivo del mes Caracas actual (Medal of Honor Top 10).
  */
 export async function getCurrentPublishedRanking(
   admin: SupabaseClient,
   now = new Date()
 ): Promise<RankingPeriodView> {
-  const yearMonth = getPublishedYearMonth(now);
+  const yearMonth = getLiveYearMonth(now);
 
   try {
     return await publishRankingPeriod(admin, yearMonth);
@@ -662,8 +752,8 @@ export async function getRankingHistory(
     .limit(limit);
 
   if (!periods?.length) {
-    // Al menos el mes vigente con Top 10 actual
-    const ym = getPublishedYearMonth();
+    // Al menos el mes en curso con Top 10 actual
+    const ym = getLiveYearMonth();
     const view = await savePeriod(admin, ym, currentTop);
     return [view];
   }

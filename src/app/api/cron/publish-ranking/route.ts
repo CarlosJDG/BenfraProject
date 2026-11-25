@@ -6,7 +6,8 @@ import {
 } from "@/lib/student-ranking";
 
 /**
- * Publica el ranking del mes anterior.
+ * Cierra (publica snapshot) el ranking del mes anterior en Caracas.
+ * El tablero en vivo usa el mes actual; este cron fija el mes que acaba de terminar.
  * Vercel Cron: día 1 a las 04:00 UTC ≈ 00:00 America/Caracas.
  * Header: Authorization: Bearer $CRON_SECRET
  */
