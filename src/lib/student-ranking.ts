@@ -166,48 +166,82 @@ function rowsFromBuckets(byCi: Map<string, ScoreBucket>): StudentAverageRow[] {
   return result;
 }
 
+/** PostgREST corta en 1000 filas: hay que paginar (hoy ~1010 notas). */
+async function fetchAllRows<T extends Record<string, unknown>>(
+  admin: SupabaseClient,
+  table: string,
+  select: string,
+  opts?: { notNull?: string; order?: string }
+): Promise<T[]> {
+  const pageSize = 500;
+  const rows: T[] = [];
+  let from = 0;
+
+  for (;;) {
+    let query = admin.from(table).select(select).range(from, from + pageSize - 1);
+    if (opts?.notNull) query = query.not(opts.notNull, "is", null);
+    if (opts?.order) query = query.order(opts.order, { ascending: true });
+
+    const { data, error } = await query;
+    if (error || !data?.length) break;
+    rows.push(...(data as unknown as T[]));
+    if (data.length < pageSize) break;
+    from += pageSize;
+  }
+
+  return rows;
+}
+
 async function loadNameMaps(admin: SupabaseClient) {
-  const [{ data: portals }, { data: students }] = await Promise.all([
-    admin
-      .from("student_portal")
-      .select("ci_normalized, full_name, first_names, paternal_surname, maternal_surname"),
-    admin
-      .from("students")
-      .select("ci, full_name, first_names, paternal_surname, maternal_surname"),
+  const [portals, students] = await Promise.all([
+    fetchAllRows<{
+      ci_normalized: string;
+      full_name: string;
+      first_names: string | null;
+      paternal_surname: string | null;
+      maternal_surname: string | null;
+    }>(admin, "student_portal", "ci_normalized, full_name, first_names, paternal_surname, maternal_surname"),
+    fetchAllRows<{
+      ci: string | null;
+      full_name: string;
+      first_names: string | null;
+      paternal_surname: string | null;
+      maternal_surname: string | null;
+    }>(admin, "students", "ci, full_name, first_names, paternal_surname, maternal_surname"),
   ]);
 
   const byCi = new Map<string, ScoreBucket>();
 
-  for (const portal of portals ?? []) {
-    const ci = (portal.ci_normalized as string)?.trim();
+  for (const portal of portals) {
+    const ci = portal.ci_normalized?.trim();
     if (!ci) continue;
     byCi.set(ci, {
-      fullName: portal.full_name as string,
+      fullName: portal.full_name,
       levelScores: [],
-      firstNames: portal.first_names as string | null,
-      paternalSurname: portal.paternal_surname as string | null,
-      maternalSurname: portal.maternal_surname as string | null,
+      firstNames: portal.first_names,
+      paternalSurname: portal.paternal_surname,
+      maternalSurname: portal.maternal_surname,
     });
   }
 
-  for (const student of students ?? []) {
-    const ci = normalizeDocumentId((student.ci as string | null) ?? "");
+  for (const student of students) {
+    const ci = normalizeDocumentId(student.ci ?? "");
     if (!ci) continue;
     const existing = byCi.get(ci);
     if (existing) {
       if (!existing.firstNames && student.first_names) {
-        existing.firstNames = student.first_names as string;
-        existing.paternalSurname = student.paternal_surname as string | null;
-        existing.maternalSurname = student.maternal_surname as string | null;
+        existing.firstNames = student.first_names;
+        existing.paternalSurname = student.paternal_surname;
+        existing.maternalSurname = student.maternal_surname;
       }
       continue;
     }
     byCi.set(ci, {
-      fullName: student.full_name as string,
+      fullName: student.full_name,
       levelScores: [],
-      firstNames: student.first_names as string | null,
-      paternalSurname: student.paternal_surname as string | null,
-      maternalSurname: student.maternal_surname as string | null,
+      firstNames: student.first_names,
+      paternalSurname: student.paternal_surname,
+      maternalSurname: student.maternal_surname,
     });
   }
 
@@ -268,20 +302,28 @@ export async function computeStudentAverages(
   admin: SupabaseClient
 ): Promise<StudentAverageRow[]> {
   const byCi = await loadNameMaps(admin);
-  const { data: scores } = await admin
-    .from("student_level_scores")
-    .select("ci_normalized, score_percent, level_number, display_level, updated_at, created_at")
-    .not("score_percent", "is", null);
+  const scores = await fetchAllRows<{
+    ci_normalized: string;
+    score_percent: number | null;
+    level_number: number | null;
+    display_level: number | null;
+    updated_at: string | null;
+    created_at: string | null;
+  }>(
+    admin,
+    "student_level_scores",
+    "ci_normalized, score_percent, level_number, display_level, updated_at, created_at",
+    { notNull: "score_percent", order: "ci_normalized" }
+  );
 
-  for (const row of scores ?? []) {
-    const ci = (row.ci_normalized as string)?.trim();
+  for (const row of scores) {
+    const ci = row.ci_normalized?.trim();
     if (!ci) continue;
     const pct = Number(row.score_percent);
     if (!Number.isFinite(pct)) continue;
     const level = Number(row.level_number ?? row.display_level);
     if (!Number.isFinite(level) || level < 1) continue;
-    const at =
-      (row.updated_at as string | null) || (row.created_at as string | null) || undefined;
+    const at = row.updated_at || row.created_at || undefined;
     const bucket = byCi.get(ci) ?? emptyBucket(ci);
     const existingIdx = bucket.levelScores.findIndex((s) => s.level === level);
     const next = {
@@ -414,19 +456,28 @@ async function loadSubmittedScoreRows(admin: SupabaseClient): Promise<SubmittedS
 
   // Récord académico: aporta notas importadas / sync que no estén solo en un informe
   const nameMap = await loadNameMaps(admin);
-  const { data: scores } = await admin
-    .from("student_level_scores")
-    .select("ci_normalized, score_percent, level_number, display_level, created_at, updated_at")
-    .not("score_percent", "is", null);
+  const scores = await fetchAllRows<{
+    ci_normalized: string;
+    score_percent: number | null;
+    level_number: number | null;
+    display_level: number | null;
+    created_at: string | null;
+    updated_at: string | null;
+  }>(
+    admin,
+    "student_level_scores",
+    "ci_normalized, score_percent, level_number, display_level, created_at, updated_at",
+    { notNull: "score_percent", order: "ci_normalized" }
+  );
 
-  for (const row of scores ?? []) {
-    const ci = (row.ci_normalized as string)?.trim();
+  for (const row of scores) {
+    const ci = row.ci_normalized?.trim();
     if (!ci) continue;
     const pct = Number(row.score_percent);
     if (!Number.isFinite(pct)) continue;
     const level = Number(row.level_number ?? row.display_level);
     if (!Number.isFinite(level) || level < 1) continue;
-    const at = (row.created_at as string) || (row.updated_at as string);
+    const at = row.updated_at || row.created_at;
     if (!at) continue;
     const bucket = nameMap.get(ci);
     rows.push({
